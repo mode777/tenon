@@ -85,8 +85,11 @@ Purpose: the Exo-facing registration, format frames, shell panels, and scene pan
   selected entity. Auto-run and value changes read a content-addressed `.tenon` entry first;
   on a miss they use the vendored host SDK and write the cache. The returned GLB is attached
   under the matching generator node in the viewport. Cache failures degrade to host-only
-  preview. (`plugin/src/scene/generator-runtime.ts`, `generator-cache.ts`,
-  `plugin/src/scene/GeneratorDrawer.tsx`, `plugin/src/scene/Viewport.tsx`)
+  preview. A ready node's Export GLB action passes the cached/host bytes to
+  `requestNewFile`; the shell owns the dialog and write.
+  (`plugin/src/scene/generator-runtime.ts`, `generator-cache.ts`,
+  `plugin/src/scene/GeneratorDrawer.tsx`, `plugin/src/scene/SceneEditor.tsx`,
+  `plugin/src/scene/Viewport.tsx`)
 - **At-most-once local events.** Panels request a fresh snapshot on mount and when the active
   editor changes; they never assume every intermediate snapshot arrived. A panel shows an
   empty state when no Tenon scene/level editor is active. (TD-31)

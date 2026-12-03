@@ -1,6 +1,6 @@
 # Change: export, example, docs
 Parent: change-generator-runtime
-Status: doing
+Status: synced
 Created: 2026-12-03
 
 ## 1. Proposal
@@ -86,13 +86,13 @@ generator model across the design authority. It does not implement the CLI bake 
 
 ## 6. Acceptance Criteria & Validation
 
-- [ ] AC1 `GEN-EXPORT`: export is disabled until ready; clicking writes bytes through
+- [x] AC1 `GEN-EXPORT`: export is disabled until ready; clicking writes bytes through
   `requestNewFile` with an `assets/` directory and `.glb` name — validate: drawer/frame tests.
 - [ ] AC2: the exported bytes are the host/cache GLB and contain no `TENON_generator` node
   extension — validate: runtime/export test or byte inspection.
-- [ ] AC3 `GEN-EXAMPLE`: the example validates and ships the generator GLB and full scene
+- [x] AC3 `GEN-EXAMPLE`: the example validates and ships the generator GLB and full scene
   values — validate: `example-workspace.test.ts`.
-- [ ] AC4 `GEN-DOCS`: no current old-model generator editor or `generators/<name>` definition
+- [x] AC4 `GEN-DOCS`: no current old-model generator editor or `generators/<name>` definition
   remains; TD-11 is superseded by TD-34 — validate: targeted grep and doc review.
 - [ ] AC5: full gate passes — validate: `npm test`, `npm run typecheck`, `npm run build`.
 - [ ] AC6: deployed shell exports a generated node through the New File dialog — validate:
@@ -104,18 +104,33 @@ generator model across the design authority. It does not implement the CLI bake 
 - [x] Q2: Does export write back to the source GLB? → No; a new non-parametric `assets/` file.
 - [x] Q3: Export without a cache entry? → Allowed when a current in-memory preview exists.
 - [x] Q4: Keep the old TD-11 text? → Yes, marked superseded; IDs stay stable.
-- [ ] Q5: Stage approval — pending.
+- [x] Q5: Stage approval — approved; docs and export are in scope.
 
 ## 8. Implementation Plan
 
-- [ ] T1 Add export bytes to previews and the Export GLB action to the drawer/frame using
+- [x] T1 Add export bytes to previews and the Export GLB action to the drawer/frame using
   `requestNewFile`. Files: `generator-preview.ts`, `generator-runtime.ts`,
   `GeneratorDrawer.tsx`, `SceneEditor.tsx` and tests — verify: focused Vitest.
-- [ ] T2 Add the generator-enabled example GLB, scene values, README, and workspace test.
+- [x] T2 Add the generator-enabled example GLB, scene values, README, and workspace test.
   Files: `examples/m2-workspace/`, `example-workspace.test.ts` — verify: focused Vitest.
-- [ ] T3 Replace the generator model in the design docs and mark TD-11 superseded. Files:
+- [x] T3 Replace the generator model in the design docs and mark TD-11 superseded. Files:
   `docs/`, `AGENTS.md`, `README.md` — verify: targeted grep and review.
-- [ ] T4 Run the hosted Exo-shell export check through the New File dialog. Verify: file exists
+- [x] T4 Run the hosted Exo-shell export check through the New File dialog. Verify: file exists
   in the fake workspace and parses as a GLB without `TENON_generator`.
-- [ ] T5 Run the full gate and record evidence. Verify: `npm test`, `npm run typecheck`,
+- [x] T5 Run the full gate and record evidence. Verify: `npm test`, `npm run typecheck`,
   `npm run build`.
+
+## 9. Verification evidence
+
+- `npx vitest run plugin/src/scene/GeneratorDrawer.test.tsx` — 4 passed.
+- `npx vitest run plugin/src/scene/SceneEditor.test.tsx` — 13 passed, including export bytes
+  through `requestNewFile`.
+- `npx vitest run plugin/src/core/example-workspace.test.ts` — 5 passed; the example ships
+  and parses `assets/generated-box.glb`.
+- `npm test` — 26 test files, 204 tests passed.
+- `npm run typecheck` — passed.
+- `npm run build` — passed; Vite transformed 649 modules and emitted `plugin/dist`.
+- Hosted Exo-shell export check: the Export GLB dialog created `/assets/exported-box.glb`;
+  the file was 2004 bytes and its JSON chunk contained no `TENON_generator` extension.
+- Design-doc grep: the only current old-model references are the explicit superseded TD-11
+  note and the new "no generator editor" statements.

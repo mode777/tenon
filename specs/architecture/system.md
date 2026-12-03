@@ -36,10 +36,10 @@ runtime and build tooling stay outside the plugin.
   fallback; the scene stores the per-entity values. (`feature-generators.md`)
 - Generator execution uses the vendored TENON Generator Host SDK and the live demo host by
   default. The host is on a separate opaque-origin iframe; Tenon never executes generator
-  source in its own frame. (`vendor/VENDORED.md`, TD-11 successor in stage 04)
+  source in its own frame. (`vendor/VENDORED.md`, TD-34)
 - Generator nodes auto-run on scene open without a consent prompt; the host sandbox is the
   execution boundary. This is a deliberate deviation from the extension's explicit-action
-  rule and is documented in stage 02.
+  rule and is documented in TD-34.
 - Successful node bakes are cached under `.tenon/generators/` through the general
   `workspace:files` permission. The cache is derived, content-addressed, pruned per scene and
   safe to delete; scene values remain the source of truth. (`feature-generators.md`,
@@ -57,7 +57,7 @@ runtime and build tooling stay outside the plugin.
 | Controller | Register file editors, panels, and commands; complete registration | SDK, manifest | `plugin/src/controller.ts` |
 | Core model | Parse and serialize schema/project/scene JSON; resolve imports; compose definitions; validate; derive scene surfaces and debug expansion; load workspace; shared per-document history | SDK types only at the workspace edge | `plugin/src/core/`, [core model](core-model.md) |
 | Generator model | Parse `TENON_generator` from referenced GLBs; validate payload, parameters, and node identity; load generator assets; validate scene generator values | Core model, SDK binary reads | `plugin/src/core/generator.ts`, `generator-assets.ts` |
-| Generator runtime | Resolve scene generator instances; read/write the content-addressed `.tenon` cache; run the host with source/hash/values; queue runs; load GLB previews; own sessions and disposal | Generator model, Exo workspace files, `@tenon/sdk`, three.js | `plugin/src/scene/generator-runtime.ts`, `generator-cache.ts`, `generator-preview.ts`, `generator-instances.ts`, `GeneratorDrawer.tsx` |
+| Generator runtime | Resolve scene generator instances; read/write the content-addressed `.tenon` cache; run the host with source/hash/values; queue runs; load GLB previews; export a ready node; own sessions and disposal | Generator model, Exo workspace files, `@tenon/sdk`, three.js | `plugin/src/scene/generator-runtime.ts`, `generator-cache.ts`, `generator-preview.ts`, `generator-instances.ts`, `GeneratorDrawer.tsx` |
 | Project hub | List schemas/scenes/levels; New Schema and New Scene actions; open project settings | SDK view client, core templates | `plugin/src/project/` |
 | Project editor | Edit `project.json` import map; project-wide schema/scene validation; build readiness | Core project/schema/scene | `plugin/src/project-editor/` |
 | Schema editor | Author one schema bundle: identity, imports, definitions, composition, fields, enums, events, effective view, validation | Core schema | `plugin/src/schema/` |
@@ -90,7 +90,8 @@ runtime and build tooling stay outside the plugin.
    parsed assets. It loads a content-addressed `.tenon` entry when present; otherwise it runs
    the node sequentially through the vendored host SDK, validates the returned GLB, writes the
    cache entry, and replaces only the matching generator node's children with the preview.
-   The Generators drawer edits the full scene value map and triggers a re-bake.
+   The Generators drawer edits the full scene value map and triggers a re-bake; a ready node
+   can be exported through the shell New File dialog as a non-parametric asset.
 8. Build and playtest run outside the plugin. The project editor reports readiness and the
    planned `tenon build` command but does not write artifacts.
 
@@ -109,12 +110,13 @@ runtime and build tooling stay outside the plugin.
   executing generator code. Payload and parameter issues appear in scene/project validation;
   an omitted scene node entry warns and uses the GLB values. The baked subtree remains the
   viewport fallback. (`../plugin/src/core/generator.ts`, `generator-assets.ts`)
-- **Generator runtime.** The scene/level editor owns the host client, sessions, and preview
-  objects. It auto-runs generator nodes on load and on value changes, sequentially, and shows
-  queued/running/ready/error status in the Generators drawer. The default host URL is the
-  live GitHub Pages demo; a production deployment must use a dedicated origin. The host SDK
-  is vendored at a pinned commit. (`plugin/src/scene/generator-runtime.ts`,
-  `vendor/VENDORED.md`, `feature-generators.md`)
+- **Generator runtime.** The scene/level editor owns the host client, sessions, cache, preview
+  objects, and export action. It auto-runs generator nodes on load and on value changes,
+  sequentially, and shows queued/running/ready/error and cache status in the Generators
+  drawer. Export writes the current node GLB through `requestNewFile`; it never modifies the
+  source GLB. The default host URL is the live GitHub Pages demo; a production deployment must
+  use a dedicated origin. The host SDK is vendored at a pinned commit.
+  (`plugin/src/scene/generator-runtime.ts`, `vendor/VENDORED.md`, `feature-generators.md`)
 - **Runtime harness.** The scene/level editor owns an in-memory event harness. It lists the
   document's root and promoted events plus, in level mode, each scene instance's public
   surface. Bindings, event logs, and transform overrides are frame-local, never saved or
@@ -151,6 +153,7 @@ runtime and build tooling stay outside the plugin.
 | A generator-enabled GLB is the generative asset and the scene stores its values | Keeps assets composable and the scene reproducible without a cache | `feature-generators.md`, stage 01 |
 | Generator source runs only in the TENON host sandbox; previews are editor-local | Keeps untrusted code out of the plugin frame and authoring files | `feature-generators.md`, stage 02, `vendor/VENDORED.md` |
 | Bakes are cached under a disposable content-addressed `.tenon` tree | Makes reloads fast without making the cache authoring data | `feature-generators.md`, stage 03 |
+| A ready generator node exports as a new non-parametric GLB, never by rewriting the source | Gives a portable asset without mutating the generator recipe | `feature-generators.md`, stage 04 |
 | Validation is live; Save is never refused for validation errors | Prevents data loss during incomplete authoring | TD-16 |
 
 ## Module architecture

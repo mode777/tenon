@@ -191,6 +191,32 @@ are later stages.
   Evidence: `plugin/src/scene/generator-cache.ts`, `../.gitignore`,
   `examples/m2-workspace/README.md`.
 
+- `GEN-EXPORT` — A ready node bake can become a normal asset.
+  When a generator node has a current ready preview or cache entry, the system shall let the
+  user export its validated GLB through the shell New File dialog as a new `assets/` file.
+  Why: a generated mesh must be usable without the generator or host.
+  Fit: the exported file has no `TENON_generator` extension and can be placed as an `assetRef`.
+  Evidence: `plugin/src/scene/SceneEditor.tsx` (`exportGenerator`),
+  `plugin/src/scene/GeneratorDrawer.tsx`, `plugin/src/scene/SceneEditor.test.tsx`,
+  delegated Exo-shell export check.
+
+- `GEN-EXAMPLE` — The example workspace demonstrates the runtime.
+  The M2 example workspace shall include a generator-enabled GLB, a scene entity with full
+  values, and documentation of preview, cache, and export.
+  Why: the M4 generator path needs a concrete, runnable demo.
+  Fit: the example validates; opening the level shows a generator node and `READY`.
+  Evidence: `examples/m2-workspace/assets/generated-box.glb`,
+  `examples/m2-workspace/levels/level01.scene.json`,
+  `plugin/src/core/example-workspace.test.ts`.
+
+- `GEN-DOCS` — The design authority describes the GLB-only model.
+  The design docs shall describe generator-enabled GLBs, scene values, host preview, cache,
+  export, and build/runtime handoff, and shall no longer present
+  `generators/<name>/generator.json` or a generator editor as current.
+  Why: docs are design authority and must not contradict the implementation.
+  Fit: targeted grep finds no current old-model references outside the superseded TD-11 note.
+  Evidence: TD-34, `AGENTS.md`, `docs/editor-concept.md`, `docs/roadmap.md`, `README.md`.
+
 ## Sources
 
 - `plugin/src/core/generator.ts`
@@ -205,6 +231,7 @@ are later stages.
 - `plugin/src/project-editor/ProjectEditor.tsx`
 - `plugin/src/core/generator.fixtures.ts`
 - `vendor/tenon-sdk/`
-- `changes/change-generator-runtime/01-generator-glb-model.md`
-- `changes/change-generator-runtime/02-host-preview.md`
-- `changes/change-generator-runtime/03-tenon-cache.md`
+- `changes/archive/20261203-1641-change-generator-runtime/01-generator-glb-model.md`
+- `changes/archive/20261203-1641-change-generator-runtime/02-host-preview.md`
+- `changes/archive/20261203-1641-change-generator-runtime/03-tenon-cache.md`
+- `changes/archive/20261203-1641-change-generator-runtime/04-export-example-docs.md`

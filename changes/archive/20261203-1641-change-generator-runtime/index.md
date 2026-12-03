@@ -1,5 +1,5 @@
 # Multi-stage change: generator runtime
-Status: doing
+Status: synced
 Created: 2026-12-03
 
 ## 1. Proposal
@@ -72,8 +72,8 @@ a special cache API. The CLI/runtime bake is a separate follow-up change.
 - [x] `03-tenon-cache`: upgrade Exo SDK/manifest to `workspace:files`, implement automatic
   `.tenon` cache read/write/prune, and load cache before the source bake — depends on:
   `02-host-preview`. Synced.
-- [ ] `04-export-example-docs`: non-parametric node export, generator-enabled example scene,
-  and replacement of the old generator docs/spec deltas — depends on: `03-tenon-cache`.
+- [x] `04-export-example-docs`: non-parametric node export, generator-enabled example scene,
+  and replacement of the old generator docs/spec deltas — depends on: `03-tenon-cache`. Synced.
 
 Each numbered stage is a change document using `change.md`. Detail only the next stage whose
 dependencies are synced.
