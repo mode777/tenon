@@ -15,6 +15,8 @@ import {
 } from '../core/project'
 import type { LoadedWorkspace } from '../core/workspace'
 import { normalizeScenePath } from '../core/scene'
+import { generatorAssetPaths, loadGeneratorAssets } from '../core/generator-assets'
+import type { ParsedGeneratorAsset } from '../core/generator'
 import './project-editor.css'
 
 export interface ProjectEditorProps {
@@ -120,6 +122,9 @@ export function ProjectEditor({
   const [toast, setToast] = useState<string | null>(null)
   const [errorToast, setErrorToast] = useState<string | null>(null)
   const [external, setExternal] = useState<FileChangedPayload | null>(null)
+  const [generatorAssets, setGeneratorAssets] = useState<
+    Record<string, ParsedGeneratorAsset>
+  >({})
   const pathRef = useRef('/project.json')
   const pendingSaveRef = useRef<string | null>(null)
   const dirtyRef = useRef(false)
@@ -130,6 +135,31 @@ export function ProjectEditor({
   dirtyRef.current = dirty
   docRef.current = manifest
 
+  const generatorAssetKey = useMemo(
+    () =>
+      generatorAssetPaths(
+        workspace.scenePackages.map((item) => ({ path: item.path, scene: item.scene })),
+      ).join('\n'),
+    [workspace.scenePackages],
+  )
+
+  useEffect(() => {
+    let cancelled = false
+    const paths = generatorAssetKey ? generatorAssetKey.split('\n') : []
+    if (paths.length === 0) {
+      setGeneratorAssets({})
+      return () => {
+        cancelled = true
+      }
+    }
+    void loadGeneratorAssets(client, paths).then((assets) => {
+      if (!cancelled) setGeneratorAssets(assets)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [client, generatorAssetKey, workspace])
+
   const analysis = useMemo<ProjectAnalysis>(
     () =>
       analyzeProject(
@@ -138,8 +168,17 @@ export function ProjectEditor({
         workspace.scenePackages,
         builtin,
         workspace.assetsKnown ? workspace.assets : undefined,
+        generatorAssets,
       ),
-    [manifest, workspace.schemaPackages, workspace.scenePackages, workspace.assets, workspace.assetsKnown, builtin],
+    [
+      manifest,
+      workspace.schemaPackages,
+      workspace.scenePackages,
+      workspace.assets,
+      workspace.assetsKnown,
+      builtin,
+      generatorAssets,
+    ],
   )
   const imports = manifest.imports ?? {}
   const unmapped = analysis.schemas.filter((row) => row.status === 'unmapped')

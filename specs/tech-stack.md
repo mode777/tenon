@@ -20,7 +20,7 @@
 
 - **Install:** `npm install`
 - **Dev server:** `npm run dev` — Vite on `http://localhost:5175`
-- **Test all:** `npm test` — runs the plugin Vitest suite (18 files, 148 tests at the time
+- **Test all:** `npm test` — runs the plugin Vitest suite (21 files, 178 tests at the time
   of this baseline)
 - **Test one:** from `plugin/`, `npx vitest run <test-file>`
 - **Typecheck:** `npm run typecheck` — `tsc --noEmit`

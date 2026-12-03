@@ -34,15 +34,17 @@ Purpose: the Exo-facing registration, format frames, shell panels, and scene pan
   `editor/active`, `subscribeLocal`/`publishLocal`, `readFile`/`listDirectory`,
   `requestPanel`. (`plugin/src/scene/panels/`)
 - **Scene bridge:** `ScenePanelSnapshot` carries `revision`, `path`, `doc`, `selection`,
-  `canWrite`, and `levelMode`. `SceneCommand` carries typed document edits; `SceneEditorIntent`
-  carries undo/redo/save/set-mode/refresh actions. Messages are validated and targeted by
-  editor instance ID. (`plugin/src/scene/scene-panel-protocol.ts`)
+  `canWrite`, `levelMode`, and optional `validationIssues`. `SceneCommand` carries typed
+  document edits; `SceneEditorIntent` carries undo/redo/save/set-mode/refresh actions.
+  Messages are validated and targeted by editor instance ID.
+  (`plugin/src/scene/scene-panel-protocol.ts`)
 
 ## Relevant details
 
 - **Per-format frames.** The project, schema, and scene/level editors are separate HTML
-  frames. The schema and project editors are DOM-only; the scene editor adds three.js. The
-  generator editor is planned, not implemented. (`plugin/editors/`, `plugin/public/exo-manifest.json`)
+  frames. The schema and project editors are DOM-only; the scene editor adds three.js.
+  Generator-enabled GLBs are assets, not a separate editor format.
+  (`plugin/editors/`, `plugin/public/exo-manifest.json`)
 - **Shell ownership.** The frame does not recreate tabs, breadcrumbs, Save, dirty indicators,
   consent, or theme. It owns only its document surface. (`../AGENTS.md`, TD-26)
 - **Save path.** `onSaveRequest` returns the open document's serialized text; the shell
@@ -64,13 +66,20 @@ Purpose: the Exo-facing registration, format frames, shell panels, and scene pan
   request snapshots by editor instance ID and send commands/intents with request IDs. The
   editor applies document commands through the same reducer as its own controls and handles
   intents for undo/redo/save/mode/refresh, so undo, dirty state, conflict handling, and Save
-  stay in the editor. (`plugin/src/scene/useScenePanelBridge.ts`,
+  stay in the editor. Snapshots include the editor's validation issues so panels show
+  generator asset issues parsed by the frame. (`plugin/src/scene/useScenePanelBridge.ts`,
   `plugin/src/scene/panels/useScenePanel.ts`)
 - **Runtime harness.** The scene/level frame owns the event harness drawer, in-memory
   bindings, event log, and transient transform overrides. It lists the document's public
   events and, in level mode, scene-instance public surfaces. The viewport applies overrides
   only while rendering. Nothing enters the document, history, or save path.
   (`plugin/src/scene/runtime-harness.ts`, `plugin/src/scene/RuntimeHarness.tsx`, TD-33)
+- **Generator asset loading.** The scene and project editors read referenced `.glb` assets
+  through binary `readFile`, parse `TENON_generator` payloads, and feed the parsed map into
+  validation. The scene frame includes generator issues in the snapshot; the Inspection panel
+  renders the snapshot issues instead of re-reading assets.
+  (`plugin/src/core/generator-assets.ts`, `plugin/src/scene/SceneEditor.tsx`,
+  `plugin/src/project-editor/ProjectEditor.tsx`, `feature-generators.md`)
 - **At-most-once local events.** Panels request a fresh snapshot on mount and when the active
   editor changes; they never assume every intermediate snapshot arrived. A panel shows an
   empty state when no Tenon scene/level editor is active. (TD-31)

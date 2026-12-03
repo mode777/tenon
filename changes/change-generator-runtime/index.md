@@ -1,5 +1,5 @@
 # Multi-stage change: generator runtime
-Status: ready
+Status: doing
 Created: 2026-12-03
 
 ## 1. Proposal
@@ -65,8 +65,8 @@ a special cache API. The CLI/runtime bake is a separate follow-up change.
 
 ## 4. Roadmap
 
-- [ ] `01-generator-glb-model`: parse `TENON_generator`, add the scene `generators` envelope
-  and validation, and add a fixture GLB — depends on: none.
+- [x] `01-generator-glb-model`: parse `TENON_generator`, add the scene `generators` envelope
+  and validation, and add a fixture GLB — depends on: none. Synced.
 - [ ] `02-host-preview`: integrate the iframe host, parameter UI, auto-run queue, and
   multi-node viewport preview — depends on: `01-generator-glb-model`.
 - [ ] `03-tenon-cache`: upgrade Exo SDK/manifest to `workspace:files`, implement automatic

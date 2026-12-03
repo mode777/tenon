@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { builtinBundle, type SchemaBundle } from './schema'
+import { parseGeneratorGlb } from './generator'
+import { makeGeneratorGlb, sampleGeneratorPayload } from './generator.fixtures'
 import {
   addEntity,
   addPromotion,
@@ -94,6 +96,196 @@ function levelScene(): SceneDocument {
     ],
   }
 }
+
+function generatorValues(radius = 6): Record<string, string | number | boolean> {
+  const payload = sampleGeneratorPayload()
+  return { ...payload.parameters.values, radius }
+}
+
+function generatorContext(
+  payloads: Array<{ payload: ReturnType<typeof sampleGeneratorPayload>; name?: string }> = [
+    { payload: sampleGeneratorPayload(), name: 'floorRing' },
+    { payload: sampleGeneratorPayload(), name: 'roof' },
+  ],
+  asset = '/assets/ring.glb',
+): SceneValidationContext {
+  return {
+    ...context(),
+    assets: [asset],
+    generatorAssets: {
+      [asset]: parseGeneratorGlb(makeGeneratorGlb(payloads), asset),
+    },
+  }
+}
+
+function generatorScene(
+  generators?: SceneDocument['entities'][number]['generators'],
+): SceneDocument {
+  return {
+    id: 'scene_generator',
+    requires: ['basic3d@1.0.0'],
+    root: 'root',
+    entities: [
+      { id: 'root', type: 'basic3d:node' },
+      {
+        id: 'ring',
+        type: 'basic3d:mesh',
+        parent: 'root',
+        props: { mesh: '/assets/ring.glb' },
+        ...(generators === undefined ? {} : { generators }),
+      },
+    ],
+  }
+}
+
+describe('generator values', () => {
+  it('validates a multi-node generator envelope', () => {
+    const scene = generatorScene({
+      mesh: {
+        nodes: [
+          { node: 0, name: 'floorRing', values: generatorValues(7) },
+          { node: 2, name: 'roof', values: generatorValues(3) },
+        ],
+      },
+    })
+    const result = validateScene(scene, generatorContext(), '/scenes/generator.scene.json')
+    expect(result.errors).toBe(0)
+    expect(result.issues).toEqual([])
+  })
+
+  it('warns when a generator node has no scene values', () => {
+    const scene = generatorScene({
+      mesh: {
+        nodes: [{ node: 0, name: 'floorRing', values: generatorValues() }],
+      },
+    })
+    const issues = validateScene(scene, generatorContext(), '/scenes/generator.scene.json').issues
+    expect(issues.some((issue) => issue.code === 'generator-node-unstored')).toBe(true)
+  })
+
+  it('rejects non-assetRef keys, scene instances, and missing assets', () => {
+    const nonAsset: SceneDocument = {
+      id: 'scene_bad_key',
+      requires: ['basic3d@1.0.0'],
+      root: 'root',
+      entities: [
+        { id: 'root', type: 'basic3d:node' },
+        {
+          id: 'ring',
+          type: 'basic3d:mesh',
+          parent: 'root',
+          props: { mesh: '/assets/ring.glb' },
+          generators: { visible: { nodes: [] } },
+        },
+      ],
+    }
+    expect(
+      validateScene(nonAsset, generatorContext(), '/scenes/bad.scene.json').issues.some(
+        (issue) => issue.code === 'generator-field',
+      ),
+    ).toBe(true)
+
+    const instance: SceneDocument = {
+      id: 'scene_instance',
+      requires: ['basic3d@1.0.0'],
+      root: 'root',
+      entities: [
+        { id: 'root', type: 'basic3d:node' },
+        {
+          id: 'child',
+          scene: '/scenes/generator.scene.json',
+          parent: 'root',
+          generators: { mesh: { nodes: [] } },
+        },
+      ],
+    }
+    expect(
+      validateScene(instance, generatorContext(), '/scenes/instance.scene.json').issues.some(
+        (issue) => issue.code === 'generator-scene-instance',
+      ),
+    ).toBe(true)
+
+    const missing = generatorScene({
+      mesh: { nodes: [{ node: 0, values: generatorValues() }] },
+    })
+    expect(
+      validateScene(
+        missing,
+        { ...context(), assets: ['/assets/other.glb'] },
+        '/scenes/missing.scene.json',
+      ).issues.some((issue) => issue.code === 'generator-asset-missing'),
+    ).toBe(true)
+  })
+
+  it('rejects a GLB without generator nodes and invalid values', () => {
+    const scene = generatorScene({
+      mesh: { nodes: [{ node: 0, name: 'floorRing', values: generatorValues(99) }] },
+    })
+    const parsed = parseGeneratorGlb(
+      makeGeneratorGlb([{ payload: sampleGeneratorPayload(), name: 'floorRing' }]),
+      '/assets/ring.glb',
+    )
+    const invalid = validateScene(
+      scene,
+      {
+        ...context(),
+        assets: ['/assets/ring.glb'],
+        generatorAssets: { '/assets/ring.glb': parsed },
+      },
+      '/scenes/invalid.scene.json',
+    )
+    expect(invalid.issues.some((issue) => issue.code === 'generator-value')).toBe(true)
+
+    const plain = parseGeneratorGlb(makeGeneratorGlb([]), '/assets/ring.glb')
+    const notGenerator = validateScene(
+      generatorScene({ mesh: { nodes: [{ node: 0, values: generatorValues() }] } }),
+      {
+        ...context(),
+        assets: ['/assets/ring.glb'],
+        generatorAssets: { '/assets/ring.glb': plain },
+      },
+      '/scenes/plain.scene.json',
+    )
+    expect(
+      notGenerator.issues.some((issue) => issue.code === 'generator-asset-not-generator'),
+    ).toBe(true)
+  })
+
+  it('rejects duplicate and mismatched node entries', () => {
+    const duplicate = generatorScene({
+      mesh: {
+        nodes: [
+          { node: 0, name: 'floorRing', values: generatorValues() },
+          { node: 0, name: 'floorRing', values: generatorValues() },
+        ],
+      },
+    })
+    expect(
+      validateScene(duplicate, generatorContext(), '/scenes/duplicate.scene.json').issues.some(
+        (issue) => issue.code === 'generator-node-duplicate',
+      ),
+    ).toBe(true)
+
+    const mismatch = generatorScene({
+      mesh: { nodes: [{ node: 0, name: 'roof', values: generatorValues() }] },
+    })
+    expect(
+      validateScene(mismatch, generatorContext(), '/scenes/mismatch.scene.json').issues.some(
+        (issue) => issue.code === 'generator-node-mismatch',
+      ),
+    ).toBe(true)
+  })
+
+  it('round-trips the generators envelope', () => {
+    const scene = generatorScene({
+      mesh: {
+        nodes: [{ node: 0, name: 'floorRing', values: generatorValues(7) }],
+      },
+    })
+    const text = sceneToText(scene)
+    expect(parseSceneText(text).entities[1]?.generators?.mesh.nodes[0]?.values.radius).toBe(7)
+  })
+})
 
 describe('external references', () => {
   it('resolves workspace-absolute and scene-relative paths', () => {

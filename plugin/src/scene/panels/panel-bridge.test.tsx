@@ -80,6 +80,7 @@ function BridgeHarness({
     levelMode: true,
     scenePath: '/levels/level01.scene.json',
     context: contextFor(doc),
+    validationIssues: [],
     commit,
     setSelection,
     onUndo,

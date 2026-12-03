@@ -68,6 +68,7 @@ export interface InspectionPanelProps {
   path: string
   context: SceneValidationContext
   workspace: LoadedWorkspace
+  validationIssues?: ValidationIssue[]
   canWrite: boolean
   focusTab: InspectionTab | null
   onFocusTabHandled: () => void
@@ -80,6 +81,7 @@ export function InspectionPanel({
   path,
   context,
   workspace,
+  validationIssues,
   canWrite,
   focusTab,
   onFocusTabHandled,
@@ -103,8 +105,8 @@ export function InspectionPanel({
 
   const validation = useMemo(() => validateScene(doc, context, path), [context, doc, path])
   const allIssues = useMemo(
-    () => [...workspace.issues, ...validation.issues],
-    [validation.issues, workspace.issues],
+    () => [...workspace.issues, ...(validationIssues ?? validation.issues)],
+    [validation.issues, validationIssues, workspace.issues],
   )
   const surface = useMemo(() => sceneSurface(doc, context), [context, doc])
   const directChildOptions = useMemo(() => directChildren(doc, doc.root), [doc])

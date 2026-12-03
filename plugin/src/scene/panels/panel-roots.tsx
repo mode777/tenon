@@ -192,6 +192,7 @@ export function InspectionPanelRoot({
           path={panel.snapshot.path}
           context={context}
           workspace={workspace}
+          validationIssues={panel.snapshot.validationIssues}
           canWrite={panel.snapshot.canWrite}
           focusTab={panel.focusTab}
           onFocusTabHandled={panel.clearFocusTab}

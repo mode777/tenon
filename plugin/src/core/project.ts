@@ -17,6 +17,7 @@ import {
   type SceneDocument,
   type SceneValidationContext,
 } from './scene'
+import type { ParsedGeneratorAsset } from './generator'
 
 export interface ProjectManifest {
   imports?: Record<string, string>
@@ -416,6 +417,7 @@ export function analyzeProject(
   scenePackages: ProjectScenePackage[],
   builtin: SchemaBundle,
   assets?: string[],
+  generatorAssets?: Record<string, ParsedGeneratorAsset>,
 ): ProjectAnalysis {
   const issues: ValidationIssue[] = []
   const seen = new Set<string>()
@@ -428,6 +430,7 @@ export function analyzeProject(
     schemas: { ...schemaAnalysis.schemasByNamespace },
     scenes: {},
     ...(assets === undefined ? {} : { assets }),
+    ...(generatorAssets === undefined ? {} : { generatorAssets }),
   }
   delete context.schemas[builtin.namespace]
 

@@ -17,6 +17,12 @@ import {
   type ValidationIssue,
   type ValidationResult,
 } from './schema'
+import {
+  findGeneratorNode,
+  validateGeneratorValues,
+  type GeneratorScalar,
+  type ParsedGeneratorAsset,
+} from './generator'
 
 export type Vec3 = [number, number, number]
 
@@ -24,6 +30,18 @@ export interface EntityTransform {
   position?: Vec3
   rotation?: Vec3
   scale?: Vec3
+  [key: string]: unknown
+}
+
+export interface SceneGeneratorNode {
+  node: number
+  name?: string
+  values: Record<string, GeneratorScalar>
+  [key: string]: unknown
+}
+
+export interface SceneGeneratorAsset {
+  nodes: SceneGeneratorNode[]
   [key: string]: unknown
 }
 
@@ -36,6 +54,7 @@ export interface SceneEntity {
   slot?: string
   transform?: EntityTransform
   props?: Record<string, unknown>
+  generators?: Record<string, SceneGeneratorAsset>
   [key: string]: unknown
 }
 
@@ -69,6 +88,8 @@ export interface SceneValidationContext {
   scenes: Record<string, SceneDocument>
   /** Workspace asset paths, when the editor can list them. */
   assets?: string[]
+  /** Parsed generator-enabled GLBs keyed by normalized workspace path. */
+  generatorAssets?: Record<string, ParsedGeneratorAsset>
 }
 
 export interface SceneSurfaceField {
@@ -1082,6 +1103,242 @@ function validateSceneInstanceProps(
   }
 }
 
+function validateEntityGenerators(
+  entity: SceneEntity,
+  fields: EffectiveField[],
+  scenePath: string | undefined,
+  context: SceneValidationContext,
+  add: (issue: ValidationIssue) => void,
+): void {
+  if (entity.generators === undefined) return
+  if (!isRecord(entity.generators)) {
+    add(
+      sceneIssue('generator-shape', `Entity "${entity.id}" generators must be an object.`, {
+        entityId: entity.id,
+        scenePath,
+      }),
+    )
+    return
+  }
+
+  const fieldsByName = new Map(fields.map((field) => [field.name, field]))
+  for (const [fieldName, rawEntry] of Object.entries(entity.generators)) {
+    const field = fieldsByName.get(fieldName)
+    if (!field || field.field.type !== 'assetRef') {
+      add(
+        sceneIssue(
+          'generator-field',
+          `Entity "${entity.id}" generators key "${fieldName}" must name an assetRef field.`,
+          { entityId: entity.id, fieldName, scenePath },
+        ),
+      )
+      continue
+    }
+
+    const assetValue = entity.props?.[fieldName]
+    if (typeof assetValue !== 'string' || assetValue.length === 0) {
+      add(
+        sceneIssue(
+          'generator-asset',
+          `Entity "${entity.id}" field "${fieldName}" has no asset path for its generator values.`,
+          { entityId: entity.id, fieldName, scenePath },
+        ),
+      )
+      continue
+    }
+    if (referenceEscapesWorkspace(assetValue, scenePath)) {
+      add(
+        sceneIssue(
+          'generator-asset',
+          `Entity "${entity.id}" field "${fieldName}" references a generator asset outside the workspace.`,
+          { entityId: entity.id, fieldName, scenePath },
+        ),
+      )
+      continue
+    }
+
+    const assetPath = normalizeScenePath(resolveScenePath(assetValue, scenePath))
+    if (
+      context.assets &&
+      !context.assets.some((asset) => normalizeScenePath(asset) === assetPath)
+    ) {
+      add(
+        sceneIssue(
+          'generator-asset-missing',
+          `Entity "${entity.id}" field "${fieldName}" references missing generator asset "${assetValue}".`,
+          { entityId: entity.id, fieldName, scenePath, sourcePath: assetPath },
+        ),
+      )
+      continue
+    }
+
+    if (!isRecord(rawEntry)) {
+      add(
+        sceneIssue(
+          'generator-shape',
+          `Entity "${entity.id}" field "${fieldName}" generator values must be an object.`,
+          { entityId: entity.id, fieldName, scenePath },
+        ),
+      )
+      continue
+    }
+    if (!Array.isArray(rawEntry.nodes)) {
+      add(
+        sceneIssue(
+          'generator-shape',
+          `Entity "${entity.id}" field "${fieldName}" generator values need a nodes array.`,
+          { entityId: entity.id, fieldName, scenePath },
+        ),
+      )
+      continue
+    }
+
+    const parsed = context.generatorAssets?.[assetPath]
+    if (parsed) {
+      for (const issue of parsed.issues) {
+        add({ ...issue, entityId: entity.id, fieldName, scenePath, sourcePath: assetPath })
+      }
+      if (parsed.nodes.length === 0 && parsed.issues.length === 0) {
+        add(
+          sceneIssue(
+            'generator-asset-not-generator',
+            `Entity "${entity.id}" field "${fieldName}" points to a GLB without TENON_generator nodes.`,
+            { entityId: entity.id, fieldName, scenePath, sourcePath: assetPath },
+          ),
+        )
+        continue
+      }
+    }
+
+    if (rawEntry.nodes.length === 0) {
+      add(
+        sceneIssue(
+          'generator-nodes-empty',
+          `Entity "${entity.id}" field "${fieldName}" has no generator node entries.`,
+          { entityId: entity.id, fieldName, scenePath, severity: 'warning' },
+        ),
+      )
+    }
+
+    const seenNodes = new Set<string>()
+    const matched = new Set<number>()
+    rawEntry.nodes.forEach((rawNode, index) => {
+      if (!isRecord(rawNode)) {
+        add(
+          sceneIssue(
+            'generator-node-shape',
+            `Entity "${entity.id}" field "${fieldName}" node entry ${index} must be an object.`,
+            { entityId: entity.id, fieldName, scenePath },
+          ),
+        )
+        return
+      }
+      const nodeIndex = rawNode.node
+      if (
+        typeof nodeIndex !== 'number' ||
+        !Number.isInteger(nodeIndex) ||
+        nodeIndex < 0
+      ) {
+        add(
+          sceneIssue(
+            'generator-node-shape',
+            `Entity "${entity.id}" field "${fieldName}" node entry ${index} needs a non-negative integer "node".`,
+            { entityId: entity.id, fieldName, scenePath },
+          ),
+        )
+        return
+      }
+      const name = rawNode.name
+      if (name !== undefined && typeof name !== 'string') {
+        add(
+          sceneIssue(
+            'generator-node-shape',
+            `Entity "${entity.id}" field "${fieldName}" node "${nodeIndex}" has a non-string name.`,
+            { entityId: entity.id, fieldName, scenePath },
+          ),
+        )
+        return
+      }
+      const identity = typeof name === 'string' && name.length > 0 ? `name:${name}` : `index:${nodeIndex}`
+      if (seenNodes.has(identity)) {
+        add(
+          sceneIssue(
+            'generator-node-duplicate',
+            `Entity "${entity.id}" field "${fieldName}" repeats generator node ${identity}.`,
+            { entityId: entity.id, fieldName, scenePath },
+          ),
+        )
+        return
+      }
+      seenNodes.add(identity)
+
+      if (!isRecord(rawNode.values)) {
+        add(
+          sceneIssue(
+            'generator-values',
+            `Entity "${entity.id}" field "${fieldName}" node "${nodeIndex}" needs a values object.`,
+            { entityId: entity.id, fieldName, scenePath },
+          ),
+        )
+        return
+      }
+      if (!parsed) return
+
+      const assetNode = findGeneratorNode(
+        parsed,
+        nodeIndex,
+        typeof name === 'string' && name.length > 0 ? name : undefined,
+      )
+      if (!assetNode) {
+        add(
+          sceneIssue(
+            'generator-node-missing',
+            `Entity "${entity.id}" field "${fieldName}" references missing generator node "${name ?? nodeIndex}".`,
+            { entityId: entity.id, fieldName, scenePath, sourcePath: assetPath },
+          ),
+        )
+        return
+      }
+      if (assetNode.index !== nodeIndex) {
+        add(
+          sceneIssue(
+            'generator-node-mismatch',
+            `Entity "${entity.id}" field "${fieldName}" node "${name}" has index ${assetNode.index}, not ${nodeIndex}.`,
+            { entityId: entity.id, fieldName, scenePath, sourcePath: assetPath },
+          ),
+        )
+        return
+      }
+      matched.add(assetNode.index)
+      const resolved = validateGeneratorValues(assetNode.payload, rawNode.values, {
+        requireComplete: true,
+      })
+      for (const issue of resolved.issues) {
+        add({
+          ...issue,
+          entityId: entity.id,
+          fieldName,
+          scenePath,
+          sourcePath: assetPath,
+        })
+      }
+    })
+
+    if (parsed) {
+      for (const node of parsed.nodes) {
+        if (matched.has(node.index)) continue
+        add(
+          sceneIssue(
+            'generator-node-unstored',
+            `Entity "${entity.id}" field "${fieldName}" has no scene values for generator node "${node.name ?? node.index}"; the GLB values are used.`,
+            { entityId: entity.id, fieldName, scenePath, severity: 'warning' },
+          ),
+        )
+      }
+    }
+  }
+}
+
 export function validateScene(
   scene: SceneDocument,
   context: SceneValidationContext,
@@ -1376,7 +1633,18 @@ export function validateScene(
       if (isRecord(entity.props ?? {})) {
         validateOwnProps(scene, entity, effective, scenePath, context, issues, seen)
       }
+      validateEntityGenerators(entity, effective.fields, scenePath, context, add)
       continue
+    }
+
+    if (entity.generators !== undefined) {
+      add(
+        sceneIssue(
+          'generator-scene-instance',
+          `Scene instance "${entity.id}" cannot carry generator values; parameterize the entity inside the referenced scene instead.`,
+          { entityId: entity.id, scenePath },
+        ),
+      )
     }
 
     const sceneRef = resolveScenePath(entity.scene!, scenePath)

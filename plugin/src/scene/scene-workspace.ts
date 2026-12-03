@@ -8,6 +8,7 @@ import {
   type SceneValidationContext,
 } from '../core/scene'
 import type { LoadedWorkspace } from '../core/workspace'
+import type { ParsedGeneratorAsset } from '../core/generator'
 
 export function schemaFromWorkspace(workspace: LoadedWorkspace): Record<string, SchemaBundle> {
   const schemas: Record<string, SchemaBundle> = {}
@@ -32,6 +33,7 @@ export function sceneValidationContext(
   workspace: LoadedWorkspace,
   currentDoc: SceneDocument,
   currentPath: string,
+  generatorAssets?: Record<string, ParsedGeneratorAsset>,
 ): SceneValidationContext {
   return {
     builtin: builtinBundle(),
@@ -41,6 +43,7 @@ export function sceneValidationContext(
       [normalizeScenePath(currentPath)]: currentDoc,
     },
     ...(workspace.assetsKnown ? { assets: workspace.assets } : {}),
+    ...(generatorAssets === undefined ? {} : { generatorAssets }),
   }
 }
 

@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ComponentType } from 'react'
 import type { EditorClient } from '@exo/plugin-sdk'
 import { hashText } from '../core/project'
+import { makeGeneratorGlb, sampleGeneratorPayload } from '../core/generator.fixtures'
 import type { SchemaBundle } from '../core/schema'
 import type { SceneDocument } from '../core/scene'
 import type { LoadedWorkspace } from '../core/workspace'
@@ -155,14 +156,31 @@ function mockClient() {
     unsubscribe: vi.fn(),
     onLocalEvent: () => () => undefined,
     onEvent: () => () => undefined,
-    readFile: async () => ({
-      path: '/levels/level01.scene.json',
-      version: 'v1',
-      text: JSON.stringify(levelScene()),
-    }),
+    readFile: async (path: string, encoding?: 'utf8' | 'binary') => {
+      if (encoding === 'binary') {
+        if (path === '/assets/ring.glb') {
+          return {
+            path,
+            version: 'v1',
+            bytes: makeGeneratorGlb([{ payload: sampleGeneratorPayload(), name: 'ring' }]),
+          }
+        }
+        throw new Error(`missing binary asset ${path}`)
+      }
+      return {
+        path: '/levels/level01.scene.json',
+        version: 'v1',
+        text: JSON.stringify(levelScene()),
+      }
+    },
     listDirectory: async (path: string) => {
       if (path === '/assets') {
-        return { entries: [{ path: '/assets/cube.glb', kind: 'file' }] }
+        return {
+          entries: [
+            { path: '/assets/cube.glb', kind: 'file' },
+            { path: '/assets/ring.glb', kind: 'file' },
+          ],
+        }
       }
       if (path === '/scenes') {
         return { entries: [{ path: '/scenes/train.scene.json', kind: 'file' }] }
@@ -260,6 +278,33 @@ describe('SceneEditor', () => {
     expect(screen.queryByRole('tree')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Entities' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Assets' })).toBeNull()
+  })
+
+  it('surfaces generator asset issues in the inspection count', async () => {
+    const doc = levelScene()
+    doc.entities.push({
+      id: 'ring',
+      type: 'basic3d:mesh',
+      parent: 'root',
+      props: { mesh: '/assets/ring.glb' },
+      generators: {
+        mesh: {
+          nodes: [
+            {
+              node: 0,
+              name: 'missing-node',
+              values: sampleGeneratorPayload().parameters.values,
+            },
+          ],
+        },
+      },
+    })
+    const ws = workspace()
+    ws.assets = ['/assets/cube.glb', '/assets/ring.glb']
+    renderEditor(doc, ws)
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /Inspection/ }).textContent).toContain('1'),
+    )
   })
 
   it('reveals the hierarchy, inspector, and inspection panels', async () => {

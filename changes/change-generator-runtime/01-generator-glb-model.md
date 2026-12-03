@@ -1,6 +1,6 @@
 # Change: generator GLB model
 Parent: change-generator-runtime
-Status: ready
+Status: synced
 Created: 2026-12-03
 
 ## 1. Proposal
@@ -129,26 +129,26 @@ arrive in later stages.
 
 ## 6. Acceptance Criteria & Validation
 
-- [ ] AC1 `GEN-GLB-ASSET`: a fixture scene references a generator GLB and validates/renders
+- [x] AC1 `GEN-GLB-ASSET`: a fixture scene references a generator GLB and validates/renders
   without `generators/**` — validate: focused core test and `example-workspace.test.ts`.
-- [ ] AC2 `GEN-PAYLOAD`: valid one-node and two-node payloads parse; malformed container,
+- [x] AC2 `GEN-PAYLOAD`: valid one-node and two-node payloads parse; malformed container,
   missing JSON, wrong version, unsupported format/ABI, and `extensionsRequired` produce issues
   — validate: `npx vitest run plugin/src/core/generator.test.ts`.
-- [ ] AC3 `GEN-PARAMETER-SCHEMA`: number, integer, boolean, string, and colour descriptors and
+- [x] AC3 `GEN-PARAMETER-SCHEMA`: number, integer, boolean, string, and colour descriptors and
   invalid defaults/values/enums/bounds are covered — validate: generator tests.
-- [ ] AC4 `GEN-SCENE-VALUES`: the envelope round-trips and scene values override GLB defaults;
+- [x] AC4 `GEN-SCENE-VALUES`: the envelope round-trips and scene values override GLB defaults;
   an omitted entry warns and falls back — validate: scene tests and editor test.
-- [ ] AC5 `GEN-MULTI-NODE`: a two-node GLB lists both nodes; name-first/index-fallback matching
+- [x] AC5 `GEN-MULTI-NODE`: a two-node GLB lists both nodes; name-first/index-fallback matching
   works; duplicate names and unknown/duplicate scene entries fail — validate: generator/scene
   tests.
-- [ ] AC6 `GEN-VALIDATION`: non-`assetRef` keys, missing/non-generator assets, `scene` plus
+- [x] AC6 `GEN-VALIDATION`: non-`assetRef` keys, missing/non-generator assets, `scene` plus
   `generators`, invalid values, and unstored nodes produce stable issues — validate: scene and
   project tests.
-- [ ] AC7 `GEN-FALLBACK`: the fixture's baked subtree loads through `GLTFLoader` and no host or
+- [x] AC7 `GEN-FALLBACK`: the fixture's baked subtree loads through `GLTFLoader` and no host or
   cache call is made — validate: fixture loader test and scene editor test.
-- [ ] AC8: scene and project editors surface generator asset issues from the async loader —
+- [x] AC8: scene and project editors surface generator asset issues from the async loader —
   validate: `SceneEditor.test.tsx`, `ProjectEditor.test.tsx`.
-- [ ] AC9: full gate passes — validate: `npm test`, `npm run typecheck`, `npm run build`.
+- [x] AC9: full gate passes — validate: `npm test`, `npm run typecheck`, `npm run build`.
 
 ## 7. Questions & Decisions
 
@@ -173,26 +173,39 @@ arrive in later stages.
 
 ## 8. Implementation Plan
 
-- [ ] T1 Add the minimal GLB container/JSON chunk reader and payload extraction with stable
+- [x] T1 Add the minimal GLB container/JSON chunk reader and payload extraction with stable
   issues. Files: `plugin/src/core/generator.ts`, `plugin/src/core/generator.test.ts` — verify:
   `npx vitest run plugin/src/core/generator.test.ts`.
-- [ ] T2 Add payload, parameter descriptor/value, node extraction, name/index matching, and
+- [x] T2 Add payload, parameter descriptor/value, node extraction, name/index matching, and
   effective-value resolution. Files: `plugin/src/core/generator.ts` and its test — verify:
   focused generator test.
-- [ ] T3 Add `SceneGeneratorNode`/`SceneGeneratorAsset`, the `generators` envelope,
+- [x] T3 Add `SceneGeneratorNode`/`SceneGeneratorAsset`, the `generators` envelope,
   `validateGeneratorInstances`, and the `SceneValidationContext` extension. Files:
   `plugin/src/core/scene.ts`, `plugin/src/core/scene.test.ts` — verify:
   `npx vitest run plugin/src/core/scene.test.ts`.
-- [ ] T4 Add shared referenced-asset discovery and async loader; wire the scene editor to read
+- [x] T4 Add shared referenced-asset discovery and async loader; wire the scene editor to read
   referenced GLBs, parse them, cancel stale loads, and feed validation. Files:
   `plugin/src/scene/scene-workspace.ts`, `plugin/src/scene/SceneEditor.tsx`,
   `plugin/src/scene/SceneEditor.test.tsx` — verify: focused scene tests and typecheck.
-- [ ] T5 Extend `analyzeProject` and the project editor to use the parsed generator map and
+- [x] T5 Extend `analyzeProject` and the project editor to use the parsed generator map and
   surface issues. Files: `plugin/src/core/project.ts`,
   `plugin/src/project-editor/ProjectEditor.tsx` and tests — verify: focused project tests.
-- [ ] T6 Add the deterministic GLB fixture builder, one-node/two-node fixtures, a
+- [x] T6 Add the deterministic GLB fixture builder, one-node/two-node fixtures, a
   `GLTFLoader` baked-subtree test, and an envelope round-trip test. Files: test helper plus
   `plugin/src/core/generator.test.ts`, `plugin/src/core/example-workspace.test.ts` — verify:
   focused tests.
-- [ ] T7 Run the full gate and record evidence. Verify: `npm test`, `npm run typecheck`,
+- [x] T7 Run the full gate and record evidence. Verify: `npm test`, `npm run typecheck`,
   `npm run build`.
+
+## 9. Verification evidence
+
+- `npx vitest run plugin/src/core/generator.test.ts` — 11 passed.
+- `npx vitest run plugin/src/core/generator-assets.test.ts` — 3 passed.
+- `npx vitest run plugin/src/core/scene.test.ts` — 29 passed.
+- `npx vitest run plugin/src/scene/SceneEditor.test.tsx` — 12 passed.
+- `npx vitest run plugin/src/project-editor/ProjectEditor.test.tsx` — 13 passed.
+- Inspection/Inspector/panel-bridge focused suites — 14 passed across 3 files.
+- `npm test` — 21 test files, 178 tests passed.
+- `npm run typecheck` — passed.
+- `npm run build` — passed; Vite transformed 631 modules and emitted `plugin/dist`. The
+  existing large-scene chunk warning remains.

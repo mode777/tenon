@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { EditorClient } from '@exo/plugin-sdk'
 import { hashText, type ProjectManifest } from '../core/project'
+import { makeGeneratorGlb, sampleGeneratorPayload } from '../core/generator.fixtures'
 import type { SchemaBundle } from '../core/schema'
 import type { SceneDocument } from '../core/scene'
 import type { LoadedWorkspace } from '../core/workspace'
@@ -61,6 +62,34 @@ function workspace(): LoadedWorkspace {
   }
 }
 
+function generatorWorkspace(): LoadedWorkspace {
+  const ws = workspace()
+  const scene = trainScene()
+  scene.entities.push({
+    id: 'ring',
+    type: 'basic3d:mesh',
+    parent: 'root',
+    props: { mesh: '/assets/ring.glb' },
+    generators: {
+      mesh: {
+        nodes: [
+          {
+            node: 0,
+            name: 'missing-node',
+            values: sampleGeneratorPayload().parameters.values,
+          },
+        ],
+      },
+    },
+  })
+  ws.scenePackages[0]!.scene = scene
+  ws.scenePackages[0]!.text = JSON.stringify(scene)
+  ws.scenePackages[0]!.hash = hashText(ws.scenePackages[0]!.text)
+  ws.assets = ['/assets/ring.glb']
+  ws.assetsKnown = true
+  return ws
+}
+
 function mockClient() {
   const saveHandlers: Array<() => { text: string }> = []
   const saveResultListeners: Array<(result: { ok: boolean; version?: string }) => void> = []
@@ -107,11 +136,23 @@ function mockClient() {
     onError: () => () => undefined,
     requestSave: vi.fn(),
     openFile: vi.fn(async () => ({ ok: true })),
-    readFile: async () => ({
-      path: '/project.json',
-      version: 'v1',
-      text: JSON.stringify({ imports: { game: 'schemas/game.schema.json' } }),
-    }),
+    readFile: async (path: string, encoding?: 'utf8' | 'binary') => {
+      if (encoding === 'binary') {
+        if (path === '/assets/ring.glb') {
+          return {
+            path,
+            version: 'v1',
+            bytes: makeGeneratorGlb([{ payload: sampleGeneratorPayload(), name: 'ring' }]),
+          }
+        }
+        throw new Error(`missing binary asset ${path}`)
+      }
+      return {
+        path: '/project.json',
+        version: 'v1',
+        text: JSON.stringify({ imports: { game: 'schemas/game.schema.json' } }),
+      }
+    },
   } as unknown as EditorClient
   return {
     client,
@@ -178,6 +219,15 @@ describe('ProjectEditor', () => {
     expect(screen.getByDisplayValue('schemas/game.schema.json')).toBeTruthy()
     expect(screen.getAllByText('basic3d').length).toBeGreaterThan(0)
     expect(screen.getAllByText('game').length).toBeGreaterThan(0)
+  })
+
+  it('surfaces generator asset issues in project validation', async () => {
+    renderEditor(
+      { imports: { game: 'schemas/game.schema.json' } },
+      true,
+      generatorWorkspace(),
+    )
+    expect(await screen.findByText(/missing generator node/)).toBeTruthy()
   })
 
   it('edits a location on blur and reports dirty', async () => {

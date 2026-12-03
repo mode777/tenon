@@ -1,4 +1,5 @@
 import type { SceneDocument } from '../core/scene'
+import type { ValidationIssue } from '../core/schema'
 import type { SceneCommand } from './scene-commands'
 
 export const SCENE_PANEL_TOPIC = 'local/tenon.scene' as const
@@ -23,6 +24,7 @@ export interface ScenePanelSnapshot {
   selection: string | null
   canWrite: boolean
   levelMode: boolean
+  validationIssues?: ValidationIssue[]
 }
 
 export type ScenePanelMessage =
@@ -61,7 +63,12 @@ export function isScenePanelMessage(value: unknown): value is ScenePanelMessage 
     case 'snapshot-request':
       return typeof value.target === 'string' && typeof value.requestId === 'string'
     case 'snapshot':
-      return isRecord(value.snapshot) && typeof value.snapshot.revision === 'number'
+      return (
+        isRecord(value.snapshot) &&
+        typeof value.snapshot.revision === 'number' &&
+        (value.snapshot.validationIssues === undefined ||
+          Array.isArray(value.snapshot.validationIssues))
+      )
     case 'command':
       return (
         typeof value.target === 'string' &&

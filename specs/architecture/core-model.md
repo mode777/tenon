@@ -15,6 +15,8 @@ format editor. | Code: `plugin/src/core/`
   build readiness.
 - Derive scene surfaces, entity properties/events, slot attachments, and the flattened debug
   expansion of scene instances.
+- Parse and validate `TENON_generator` payloads from referenced GLBs, and validate the scene's
+  per-entity generator values.
 - Provide workspace loading through a narrow SDK-facing client interface and shared
   per-document undo/redo state with selection snapshots.
 
@@ -29,6 +31,9 @@ format editor. | Code: `plugin/src/core/`
   `entityProperties`, `entityEvents`, `expandScene`, `addEntity`, `addSceneInstance`,
   `setEntityParent`, `setEntityTransform`, `setEntityProp`, `addPromotion`, `addSlot`.
   (`plugin/src/core/scene.ts`)
+- **Generator:** `parseGeneratorGlb`, `parseGeneratorPayload`, `validateGeneratorValues`,
+  `findGeneratorNode`, `generatorAssetPaths`, `loadGeneratorAssets`.
+  (`plugin/src/core/generator.ts`, `generator-assets.ts`)
 - **Workspace:** `loadWorkspace(client)` reads `project.json`, schema packages, scene
   packages, and `assets/`; returns typed issues when listing or parsing fails.
   (`plugin/src/core/workspace.ts`)
@@ -52,9 +57,16 @@ format editor. | Code: `plugin/src/core/`
   errors/warnings. `ready` is true only when there are no errors.
   (`plugin/src/core/project.ts`)
 - **Scene boundaries.** `validateScene` checks IDs, requirements, transforms, hierarchy,
-  scene instances, slots, promotions, property visibility, and references. `sceneSurface`
-  derives the public surface; `expandScene` resolves instance boundaries for debug display
-  without writing anything. (`plugin/src/core/scene.ts`, TD-07, TD-08, TD-10, TD-30)
+  scene instances, slots, promotions, property visibility, references, and the optional
+  `generators` envelope. `sceneSurface` derives the public surface; `expandScene` resolves
+  instance boundaries for debug display without writing anything. (`plugin/src/core/scene.ts`,
+  TD-07, TD-08, TD-10, TD-30)
+- **Generator assets.** `parseGeneratorGlb` reads the GLB container/JSON chunk and validates
+  every `TENON_generator` payload; `loadGeneratorAssets` reads referenced `.glb` bytes and
+  returns a parsed map keyed by normalized path. Scene validation matches node entries by
+  name first, index second, resolves full values over GLB defaults, and reports payload,
+  parameter, node, and missing-asset issues without executing generator code.
+  (`plugin/src/core/generator.ts`, `generator-assets.ts`, `feature-generators.md`)
 - **Defaults.** Field defaults resolve through definition composition, then the instance.
   A field without a default is required. Omitted transforms are identity. (`plugin/src/core/`,
   TD-20, TD-24)
@@ -73,7 +85,7 @@ format editor. | Code: `plugin/src/core/`
 ## Dependencies
 
 - **Uses:** `@exo/plugin-sdk` types/errors at the workspace edge; browser `fetch` for remote
-  schema packages.
+  schema packages; binary `readFile` for referenced GLBs.
 - **Used by:** project hub, project editor, schema editor, scene editor, and Inspector/
   Inspection panels.
 

@@ -30,6 +30,9 @@ runtime and build tooling stay outside the plugin.
 - Shell menu and palette undo/redo require Exo 0.13.0+ and SDK 1.11.0; the frame controls and
   shortcuts keep 0.11.0+ usable. (`../sdk/`, TD-32)
 - Format editors are per format, never per definition. (`../AGENTS.md`)
+- A generator-enabled GLB is an asset, not an entity or a separate document format. Its
+  `TENON_generator` payload supplies the generator descriptor, parameter schema, and baked
+  fallback; the scene stores the per-entity values. (`feature-generators.md`)
 - Validation is live in each frame and project-wide in the project editor. Errors never block
   Save. (`../docs/technical-decisions.md` TD-16)
 - The plugin is a static site on GitHub Pages; it has no server-side component.
@@ -42,6 +45,7 @@ runtime and build tooling stay outside the plugin.
 | Exo shell (external) | Workspace, tabs, dirty state, save execution, consent, theme, panel layout, file dialogs, commands | — | Exo contract; `plugin/public/exo-manifest.json` |
 | Controller | Register file editors, panels, and commands; complete registration | SDK, manifest | `plugin/src/controller.ts` |
 | Core model | Parse and serialize schema/project/scene JSON; resolve imports; compose definitions; validate; derive scene surfaces and debug expansion; load workspace; shared per-document history | SDK types only at the workspace edge | `plugin/src/core/`, [core model](core-model.md) |
+| Generator model | Parse `TENON_generator` from referenced GLBs; validate payload, parameters, and node identity; load generator assets; validate scene generator values | Core model, SDK binary reads | `plugin/src/core/generator.ts`, `generator-assets.ts` |
 | Project hub | List schemas/scenes/levels; New Schema and New Scene actions; open project settings | SDK view client, core templates | `plugin/src/project/` |
 | Project editor | Edit `project.json` import map; project-wide schema/scene validation; build readiness | Core project/schema/scene | `plugin/src/project-editor/` |
 | Schema editor | Author one schema bundle: identity, imports, definitions, composition, fields, enums, events, effective view, validation | Core schema | `plugin/src/schema/` |
@@ -58,7 +62,9 @@ runtime and build tooling stay outside the plugin.
    and parses it with the core model.
 3. The editor holds the document in the shared frame-local `useDocumentHistory`, whose entries
    include the document and selection. It derives validation, effective definitions/surfaces,
-   and library data from the document plus the read-only workspace.
+   and library data from the document plus the read-only workspace. Scene and project editors
+   also read referenced `.glb` assets, parse any `TENON_generator` payloads, and pass the
+   parsed map into validation.
 4. When the shell requests Save, the frame returns only that document's serialized content.
    The shell performs the write and reports the result, including conflicts.
 5. Scene/level editors publish serialized snapshots on `local/tenon.scene` and apply typed
@@ -82,6 +88,10 @@ runtime and build tooling stay outside the plugin.
   changes, and tolerate at-most-once local events. A panel shows an empty state when no Tenon
   scene/level editor is active. The hierarchy panel is a primary companion; the primary
   sidebar shows one view at a time. (`../docs/technical-decisions.md` TD-31)
+- **Generator assets.** Referenced `.glb` files are read asynchronously and parsed without
+  executing generator code. Payload and parameter issues appear in scene/project validation;
+  an omitted scene node entry warns and uses the GLB values. The baked subtree remains the
+  viewport fallback. (`../plugin/src/core/generator.ts`, `generator-assets.ts`)
 - **Runtime harness.** The scene/level editor owns an in-memory event harness. It lists the
   document's root and promoted events plus, in level mode, each scene instance's public
   surface. Bindings, event logs, and transform overrides are frame-local, never saved or
@@ -115,6 +125,7 @@ runtime and build tooling stay outside the plugin.
 | Hierarchy & Assets is a primary scene panel; the project hub remains the only project-level primary panel | Gives the tree/library a shell-owned home without consuming viewport width; one primary view is visible at a time | TD-31 |
 | Undo/redo is plugin-owned shared snapshot history; Exo sends id-less intents | Keeps history with the buffer and lets every format editor share one behavior | TD-32 |
 | Event bindings and runtime previews are editor-local, not authoring data | Proves the event contract without making Tenon author behavior or dirtying scenes | TD-09, TD-19, TD-33 |
+| A generator-enabled GLB is the generative asset and the scene stores its values | Keeps assets composable and the scene reproducible without a cache | `feature-generators.md`, stage 01 |
 | Validation is live; Save is never refused for validation errors | Prevents data loss during incomplete authoring | TD-16 |
 
 ## Module architecture

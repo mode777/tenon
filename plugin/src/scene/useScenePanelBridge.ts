@@ -2,6 +2,7 @@ import type { EditorClient } from '@exo/plugin-sdk'
 import { useCallback, useEffect, useRef } from 'react'
 import type { SceneDocument, SceneValidationContext } from '../core/scene'
 import { normalizeScenePath } from '../core/scene'
+import type { ValidationIssue } from '../core/schema'
 import { applySceneCommand } from './scene-commands'
 import {
   HIERARCHY_PANEL_ID,
@@ -22,6 +23,7 @@ export interface ScenePanelBridgeOptions {
   levelMode: boolean
   scenePath: string
   context: SceneValidationContext
+  validationIssues: ValidationIssue[]
   commit: (doc: SceneDocument) => void
   setSelection: (id: string | null) => void
   onUndo: () => void
@@ -58,6 +60,7 @@ export function useScenePanelBridge(options: ScenePanelBridgeOptions): ScenePane
     levelMode: options.levelMode,
     scenePath: normalizeScenePath(options.scenePath),
     context: options.context,
+    validationIssues: options.validationIssues,
   })
   stateRef.current = {
     doc: options.doc,
@@ -66,6 +69,7 @@ export function useScenePanelBridge(options: ScenePanelBridgeOptions): ScenePane
     levelMode: options.levelMode,
     scenePath: normalizeScenePath(options.scenePath),
     context: options.context,
+    validationIssues: options.validationIssues,
   }
 
   const instanceId = options.client.instanceId
@@ -94,6 +98,7 @@ export function useScenePanelBridge(options: ScenePanelBridgeOptions): ScenePane
           selection,
           canWrite: state.canWrite,
           levelMode: state.levelMode,
+          validationIssues: state.validationIssues,
         },
       }
       void optionsRef.current.client
@@ -229,6 +234,7 @@ export function useScenePanelBridge(options: ScenePanelBridgeOptions): ScenePane
     options.canWrite,
     options.levelMode,
     options.scenePath,
+    options.validationIssues,
   ])
 
   const revealHierarchy = useCallback(() => {

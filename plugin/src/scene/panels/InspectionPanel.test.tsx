@@ -8,7 +8,11 @@ import { contextFor, levelScene, workspace } from './panel-test-fixtures'
 
 afterEach(cleanup)
 
-function renderInspection(doc = levelScene(), canWrite = true) {
+function renderInspection(
+  doc = levelScene(),
+  canWrite = true,
+  validationIssues?: Parameters<typeof InspectionPanel>[0]['validationIssues'],
+) {
   const loaded = workspace()
   const onSelect = vi.fn()
   const onCommand = vi.fn<(command: SceneCommand) => void>()
@@ -19,6 +23,7 @@ function renderInspection(doc = levelScene(), canWrite = true) {
       path="/levels/level01.scene.json"
       context={contextFor(doc, loaded)}
       workspace={loaded}
+      validationIssues={validationIssues}
       canWrite={canWrite}
       focusTab={null}
       onFocusTabHandled={onFocusTabHandled}
@@ -39,6 +44,17 @@ describe('InspectionPanel', () => {
     expect(await screen.findByText(/missing-scene/)).toBeTruthy()
     await user.click(screen.getAllByRole('button', { name: 'Select train_1' })[0])
     expect(onSelect).toHaveBeenCalledWith('train_1')
+  })
+
+  it('uses validation issues supplied by the scene frame', () => {
+    renderInspection(levelScene(), true, [
+      {
+        severity: 'error',
+        code: 'generator-test',
+        message: 'Generator issue from the scene frame.',
+      },
+    ])
+    expect(screen.getByText(/Generator issue from the scene frame/)).toBeTruthy()
   })
 
   it('adds promotions and slots from the public surface', async () => {

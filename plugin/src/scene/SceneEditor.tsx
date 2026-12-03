@@ -17,6 +17,8 @@ import {
 } from '../core/scene'
 import type { LoadedWorkspace } from '../core/workspace'
 import { loadWorkspace } from '../core/workspace'
+import { generatorAssetPaths, loadGeneratorAssets } from '../core/generator-assets'
+import type { ParsedGeneratorAsset } from '../core/generator'
 import { applySceneCommand, type SceneCommand } from './scene-commands'
 import { sceneValidationContext } from './scene-workspace'
 import { useScenePanelBridge } from './useScenePanelBridge'
@@ -75,6 +77,9 @@ export function SceneEditor({
   const [mode, setMode] = useState<TransformMode>('translate')
   const [snap, setSnap] = useState(false)
   const [workspace, setWorkspace] = useState(initialWorkspace)
+  const [generatorAssets, setGeneratorAssets] = useState<
+    Record<string, ParsedGeneratorAsset>
+  >({})
   const refreshingRef = useRef(false)
   const [toast, setToast] = useState<Toast | null>(null)
   const [external, setExternal] = useState<FileChangedPayload | null>(null)
@@ -95,9 +100,32 @@ export function SceneEditor({
   docRef.current = doc
   dirtyRef.current = dirty
 
+  const generatorAssetKey = useMemo(
+    () =>
+      generatorAssetPaths([{ path: pathRef.current, scene: doc }]).join('\n'),
+    [doc, pathVersion],
+  )
+
+  useEffect(() => {
+    let cancelled = false
+    const paths = generatorAssetKey ? generatorAssetKey.split('\n') : []
+    if (paths.length === 0) {
+      setGeneratorAssets({})
+      return () => {
+        cancelled = true
+      }
+    }
+    void loadGeneratorAssets(client, paths).then((assets) => {
+      if (!cancelled) setGeneratorAssets(assets)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [client, generatorAssetKey, workspace])
+
   const context = useMemo(
-    () => sceneValidationContext(workspace, doc, pathRef.current),
-    [doc, pathVersion, workspace],
+    () => sceneValidationContext(workspace, doc, pathRef.current, generatorAssets),
+    [doc, pathVersion, workspace, generatorAssets],
   )
   const validation = useMemo(
     () => validateScene(doc, context, pathRef.current),
@@ -232,6 +260,7 @@ export function SceneEditor({
     levelMode,
     scenePath: pathRef.current,
     context,
+    validationIssues: validation.issues,
     commit,
     setSelection,
     onUndo: history.undo,
