@@ -2,7 +2,13 @@
   "name": "tenon",
   "private": true,
   "type": "module",
-  "workspaces": ["sdk", "plugin"],
+  "workspaces": [
+    "sdk",
+    "plugin",
+    "vendor/tenon-protocol",
+    "vendor/tenon-output-validator",
+    "vendor/tenon-sdk"
+  ],
   "scripts": {
     "dev": "npm run dev --workspace plugin",
     "build": "npm run build --workspace plugin",

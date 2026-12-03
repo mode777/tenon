@@ -1321,3 +1321,156 @@ input[type='checkbox'] {
   color: var(--exo-muted-fg);
   font-size: 11px;
 }
+
+.scene-generator {
+  position: absolute;
+  right: 12px;
+  bottom: 44px;
+  z-index: 8;
+  width: min(360px, calc(100% - 24px));
+  max-height: min(62vh, 620px);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--exo-border);
+  border-radius: 8px;
+  background: var(--exo-surface);
+  box-shadow: 0 14px 36px rgb(0 0 0 / 35%);
+  overflow: hidden;
+}
+
+.scene-generator-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--exo-border);
+  background: var(--exo-surface-raised);
+}
+
+.scene-generator-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.scene-generator-title strong {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.scene-generator-title span,
+.scene-generator-node-head span,
+.scene-generator-note,
+.scene-generator-field small {
+  color: var(--exo-muted-fg);
+  font-size: 10px;
+}
+
+.scene-generator-body {
+  padding: 8px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.scene-generator-node {
+  border: 1px solid var(--exo-border);
+  border-radius: 6px;
+  padding: 8px;
+  background: var(--exo-bg);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.scene-generator-node-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.scene-generator-node-head > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.scene-generator-node-head strong {
+  font-size: 11px;
+}
+
+.scene-generator-status {
+  border: 1px solid var(--exo-border);
+  border-radius: 999px;
+  padding: 1px 7px;
+  color: var(--exo-muted-fg);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.scene-generator-status.ready {
+  border-color: var(--exo-success);
+  color: var(--exo-success);
+}
+
+.scene-generator-status.error {
+  border-color: var(--exo-danger);
+  color: var(--exo-danger);
+}
+
+.scene-generator-status.running,
+.scene-generator-status.queued {
+  border-color: var(--exo-accent);
+  color: var(--exo-accent);
+}
+
+.scene-generator-params {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.scene-generator-field,
+.scene-generator-check {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 10px;
+}
+
+.scene-generator-check {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+
+.scene-generator-field em {
+  color: var(--exo-muted-fg);
+  font-style: normal;
+}
+
+.scene-generator-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.scene-generator-issues,
+.scene-generator-error,
+.scene-generator-warning {
+  margin: 0;
+  padding-left: 16px;
+  color: var(--exo-danger);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.scene-generator-warning {
+  color: var(--exo-warning);
+}

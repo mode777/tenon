@@ -19,7 +19,7 @@ export function sampleGeneratorPayload(): GeneratorPayload {
       },
       runtime: { name: 'three', version: '0.180.0' },
       source: 'export function entry(values) { return null }',
-      sha256: 'a'.repeat(64),
+      sha256: 'a5f1cda02bbe5c7f811731afc5800f11a36636615e74e91b6547578ab5773383',
     },
     parameters: {
       schema: [

@@ -10,6 +10,7 @@ import type { SchemaBundle } from '../core/schema'
 import type { SceneDocument } from '../core/scene'
 import type { LoadedWorkspace } from '../core/workspace'
 import { SceneEditor } from './SceneEditor'
+import type { HostClientFactory } from './generator-runtime'
 import type { SceneViewportProps } from './Viewport'
 
 function gameSchema(): SchemaBundle {
@@ -240,11 +241,36 @@ function RuntimeViewport(props: SceneViewportProps) {
   )
 }
 
+function GeneratorViewport(props: SceneViewportProps) {
+  return (
+    <div data-testid="viewport">
+      <button type="button" onClick={() => props.onSelect('ring')}>
+        Select ring
+      </button>
+      <span data-testid="preview-keys">
+        {Object.keys(props.generatorPreviews ?? {}).join(',')}
+      </span>
+    </div>
+  )
+}
+
+function fakeGeneratorFactory(): { factory: HostClientFactory; client: { createSession: ReturnType<typeof vi.fn>; dispose: ReturnType<typeof vi.fn> } } {
+  const client = {
+    createSession: vi.fn(async () => ({
+      run: vi.fn(async () => ({ glb: makeGeneratorGlb([]), warnings: [] })),
+      dispose: vi.fn(async () => undefined),
+    })),
+    dispose: vi.fn(async () => undefined),
+  }
+  return { factory: { create: () => client }, client }
+}
+
 function renderEditor(
   doc = levelScene(),
   ws = workspace(),
   canWrite = true,
   Viewport: ComponentType<SceneViewportProps> = StubViewport,
+  generatorFactory?: HostClientFactory,
 ) {
   const { client, saveHandlers, dirty, requestPanel, requestSave, emitUndo, emitRedo } =
     mockClient()
@@ -256,6 +282,7 @@ function renderEditor(
       levelMode
       canWrite={canWrite}
       workspace={ws}
+      generatorFactory={generatorFactory}
       Viewport={Viewport}
     />,
   )
@@ -305,6 +332,41 @@ describe('SceneEditor', () => {
     await waitFor(() =>
       expect(screen.getByRole('button', { name: /Inspection/ }).textContent).toContain('1'),
     )
+  })
+
+  it('auto-runs a generator and commits parameter edits', async () => {
+    const user = userEvent.setup()
+    const doc = levelScene()
+    doc.entities.push({
+      id: 'ring',
+      type: 'basic3d:mesh',
+      parent: 'root',
+      props: { mesh: '/assets/ring.glb' },
+      generators: {
+        mesh: {
+          nodes: [
+            {
+              node: 0,
+              name: 'ring',
+              values: sampleGeneratorPayload().parameters.values,
+            },
+          ],
+        },
+      },
+    })
+    const ws = workspace()
+    ws.assets = ['/assets/cube.glb', '/assets/ring.glb']
+    const { factory } = fakeGeneratorFactory()
+    const { saveHandlers } = renderEditor(doc, ws, true, GeneratorViewport, factory)
+    await user.click(screen.getByRole('button', { name: 'Select ring' }))
+    await waitFor(() =>
+      expect(screen.getByTestId('preview-keys').textContent).toContain('ring'),
+    )
+    await user.click(screen.getByRole('button', { name: /Generators/ }))
+    await waitFor(() => expect(screen.getByText('ready')).toBeTruthy())
+    fireEvent.change(screen.getByLabelText('Radius'), { target: { value: '8' } })
+    const saved = saveHandlers[0]?.()
+    expect(saved?.text).toContain('"radius": 8')
   })
 
   it('reveals the hierarchy, inspector, and inspection panels', async () => {

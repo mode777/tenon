@@ -14,6 +14,7 @@ import {
   validateScene,
   type EntityTransform,
   type SceneDocument,
+  type SceneGeneratorNode,
 } from '../core/scene'
 import type { LoadedWorkspace } from '../core/workspace'
 import { loadWorkspace } from '../core/workspace'
@@ -22,6 +23,10 @@ import type { ParsedGeneratorAsset } from '../core/generator'
 import { applySceneCommand, type SceneCommand } from './scene-commands'
 import { sceneValidationContext } from './scene-workspace'
 import { useScenePanelBridge } from './useScenePanelBridge'
+import { resolveSceneGeneratorInstances, type ResolvedGeneratorNode } from './generator-instances'
+import { useGeneratorRuntime, type HostClientFactory } from './generator-runtime'
+import { GeneratorDrawer } from './GeneratorDrawer'
+import type { GeneratorScalar } from '../core/generator'
 import {
   applyRuntimeEvent,
   validatePayload,
@@ -46,6 +51,8 @@ export interface SceneEditorProps {
   levelMode: boolean
   canWrite: boolean
   workspace: LoadedWorkspace
+  generatorHostUrl?: string
+  generatorFactory?: HostClientFactory
   Viewport?: ComponentType<SceneViewportProps>
 }
 
@@ -62,6 +69,8 @@ export function SceneEditor({
   levelMode,
   canWrite,
   workspace: initialWorkspace,
+  generatorHostUrl,
+  generatorFactory,
   Viewport,
 }: SceneEditorProps) {
   const history = useDocumentHistory<SceneDocument, string | null>(
@@ -84,6 +93,7 @@ export function SceneEditor({
   const [toast, setToast] = useState<Toast | null>(null)
   const [external, setExternal] = useState<FileChangedPayload | null>(null)
   const [runtimeOpen, setRuntimeOpen] = useState(false)
+  const [generatorOpen, setGeneratorOpen] = useState(false)
   const [bindings, setBindings] = useState<RuntimeBinding[]>([])
   const [runtimeLog, setRuntimeLog] = useState<RuntimeEventLogEntry[]>([])
   const [runtimeTransforms, setRuntimeTransforms] = useState<Record<string, EntityTransform>>({})
@@ -131,7 +141,23 @@ export function SceneEditor({
     () => validateScene(doc, context, pathRef.current),
     [context, doc, pathVersion],
   )
+  const generatorInstances = useMemo(
+    () => resolveSceneGeneratorInstances(doc, context),
+    [context, doc],
+  )
+  const generatorRuntime = useGeneratorRuntime({
+    instances: generatorInstances,
+    hostUrl: generatorHostUrl,
+    factory: generatorFactory,
+  })
   const selectedEntity = selection ? entityById(doc, selection) : undefined
+  const generatorStatusList = Object.values(generatorRuntime.statuses)
+  const generatorErrorCount = generatorStatusList.filter((status) => status.state === 'error').length
+  const generatorBusyCount = generatorStatusList.filter(
+    (status) => status.state === 'queued' || status.state === 'running',
+  ).length
+  const generatorPillClass =
+    generatorErrorCount > 0 ? 'error' : generatorBusyCount > 0 ? 'warning' : 'success'
   const workspaceIssues = workspace.issues
   const errorCount =
     validation.errors + workspaceIssues.filter((issue) => issue.severity === 'error').length
@@ -160,6 +186,33 @@ export function SceneEditor({
 
   const commit = (next: SceneDocument) => {
     history.replace(next)
+  }
+
+  const setGeneratorValues = (
+    instance: ResolvedGeneratorNode,
+    values: Record<string, GeneratorScalar>,
+  ) => {
+    if (!canWrite) return
+    const next = cloneJson(docRef.current)
+    const entity = next.entities.find((item) => item.id === instance.entityId)
+    if (!entity) return
+    const existing = entity.generators?.[instance.field]
+    const nodes: SceneGeneratorNode[] = existing?.nodes ? [...existing.nodes] : []
+    const index = nodes.findIndex((node) =>
+      instance.node.name ? node.name === instance.node.name : node.node === instance.node.index,
+    )
+    const entry: SceneGeneratorNode = {
+      node: instance.node.index,
+      ...(instance.node.name ? { name: instance.node.name } : {}),
+      values,
+    }
+    if (index >= 0) nodes[index] = { ...nodes[index], ...entry }
+    else nodes.push(entry)
+    entity.generators = {
+      ...(entity.generators ?? {}),
+      [instance.field]: { ...(existing ?? {}), nodes },
+    }
+    commit(next)
   }
 
   useEffect(() => {
@@ -485,6 +538,20 @@ export function SceneEditor({
         <div className="scene-toolbar-group">
           <button
             type="button"
+            className={`button tiny ${generatorOpen ? 'active' : 'ghost'}`}
+            aria-expanded={generatorOpen}
+            onClick={() => setGeneratorOpen((value) => !value)}
+            title="Open generator parameters"
+          >
+            Generators
+            {generatorInstances.length > 0 && (
+              <span className={`scene-pill ${generatorPillClass}`}>
+                {generatorInstances.length}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
             className={`button tiny ${runtimeOpen ? 'active' : 'ghost'}`}
             aria-expanded={runtimeOpen}
             onClick={() => setRuntimeOpen((value) => !value)}
@@ -561,6 +628,7 @@ export function SceneEditor({
               mode={mode}
               snap={snap}
               runtimeTransforms={runtimeTransforms}
+              generatorPreviews={generatorRuntime.previews}
             />
           ) : (
             <div className="scene-viewport-placeholder">
@@ -587,6 +655,16 @@ export function SceneEditor({
             onClearLog={() => setRuntimeLog([])}
             onReset={resetRuntime}
             onClose={() => setRuntimeOpen(false)}
+          />
+        )}
+        {generatorOpen && (
+          <GeneratorDrawer
+            instances={generatorInstances}
+            selection={selection}
+            statuses={generatorRuntime.statuses}
+            onSetValues={setGeneratorValues}
+            onRetry={generatorRuntime.retry}
+            onClose={() => setGeneratorOpen(false)}
           />
         )}
       </div>
