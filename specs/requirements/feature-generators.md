@@ -1,9 +1,9 @@
 # Feature: Generator-enabled GLBs
 
-A GLB carrying the `TENON_generator` extension is Tenon's generative asset format. The current
-data foundation parses and validates the payload, stores per-entity generator values in the
-scene, and renders the baked fallback. Generator execution, caching, and export are later
-stages.
+A GLB carrying the `TENON_generator` extension is Tenon's generative asset format. The editor
+parses and validates the payload, stores per-entity generator values in the scene, executes
+the generator through the sandboxed host, and previews the returned GLB. Caching and export
+are later stages.
 
 ## Requirements
 
@@ -79,6 +79,65 @@ stages.
   Evidence: `plugin/src/core/generator.test.ts` (`baked fallback`),
   `plugin/src/scene/Viewport.tsx`.
 
+- `GEN-HOST-RUN` — Generators execute in the host sandbox.
+  When a generator node has a valid payload and resolved values, the system shall execute it
+  through the configured TENON Generator Host iframe and receive a validated GLB.
+  Why: the payload is a recipe; the host is the sandboxed executor.
+  Fit: a fixture generator run against the live host returns a GLB and stats.
+  Evidence: `plugin/src/scene/generator-runtime.ts` (`GeneratorHostRunner`),
+  `vendor/tenon-sdk/`, `plugin/src/scene/generator-runtime.test.ts`.
+
+- `GEN-HOST-PREVIEW` — Successful bakes replace only the generated subtree.
+  When a host run succeeds, the system shall attach the returned GLB root under the matching
+  generator node, remove that node's baked children, and preserve the wrapper's name and
+  transform; on failure it shall keep the baked fallback visible.
+  Why: the wrapper node is the stable instance and the baked subtree is the fallback.
+  Fit: a generated box replaces the baked mesh; an invalid generator leaves the baked mesh.
+  Evidence: `plugin/src/scene/generator-preview.ts` (`applyGeneratorPreviews`),
+  `plugin/src/scene/Viewport.tsx`, `plugin/src/scene/generator-preview.test.ts`.
+
+- `GEN-HOST-PARAMS` — Parameters are edited in the scene editor.
+  When an entity with a generator-enabled asset is selected, the system shall show each
+  generator node's descriptor-driven parameter form; an edit shall update the scene
+  `generators` values, mark the scene dirty, and trigger a re-bake.
+  Why: parameters are scene data and must be authored with the scene.
+  Fit: changing `radius` updates the viewport and the saved scene contains the new value.
+  Evidence: `plugin/src/scene/GeneratorDrawer.tsx`, `plugin/src/scene/SceneEditor.tsx`,
+  `plugin/src/scene/GeneratorDrawer.test.tsx`, `plugin/src/scene/SceneEditor.test.tsx`.
+
+- `GEN-HOST-AUTORUN` — Generator nodes run on scene open.
+  When a scene opens and a generator node has no current preview, the system shall queue its
+  run without a consent prompt and expose queued/running/ready/error status.
+  Why: scene values are authoritative and the sandbox is the execution boundary.
+  Fit: opening a scene with a generator node runs it and displays `ready`.
+  Evidence: `plugin/src/scene/generator-runtime.ts` (`useGeneratorRuntime`),
+  `plugin/src/scene/GeneratorDrawer.tsx`, delegated Exo-shell check.
+
+- `GEN-HOST-ERROR` — Host failures are contained.
+  If the host is unavailable, source acquisition or hash verification fails, or output
+  validation fails, then the system shall report a stable error and keep the scene editable
+  with the baked fallback.
+  Why: a generator failure must not corrupt authoring data or block editing.
+  Fit: an unreachable host and a corrupt source both show an error and leave Save usable.
+  Evidence: `plugin/src/scene/generator-runtime.ts` (`resolveGeneratorSource`,
+  `GeneratorHostRunner`), `plugin/src/scene/generator-runtime.test.ts`.
+
+- `GEN-HOST-CONFIG` — The host URL is configurable.
+  The system shall default to `https://mode777.github.io/tenon-generator-host/v1/embed.html`
+  and allow the scene editor to use a different host URL without code changes.
+  Why: the demo profile is non-production; a production host uses a dedicated origin.
+  Fit: the scene editor accepts a host URL prop and the live default connects.
+  Evidence: `plugin/src/scene/generator-runtime.ts` (`DEFAULT_GENERATOR_HOST_URL`),
+  `plugin/src/scene/SceneEditor.tsx` (`generatorHostUrl`).
+
+- `GEN-HOST-DISPOSE` — Host resources are disposed.
+  When the scene editor closes, the system shall dispose sessions, close the host client and
+  remove the iframe.
+  Why: an open host iframe and execution realm must not outlive the document.
+  Fit: unmounting the editor leaves no host iframe or pending run.
+  Evidence: `plugin/src/scene/generator-runtime.ts` (`dispose`),
+  `plugin/src/scene/generator-runtime.test.ts`.
+
 ## Sources
 
 - `plugin/src/core/generator.ts`
@@ -86,6 +145,11 @@ stages.
 - `plugin/src/core/scene.ts`
 - `plugin/src/core/project.ts`
 - `plugin/src/scene/SceneEditor.tsx`
+- `plugin/src/scene/GeneratorDrawer.tsx`
+- `plugin/src/scene/generator-runtime.ts`
+- `plugin/src/scene/generator-preview.ts`
 - `plugin/src/project-editor/ProjectEditor.tsx`
 - `plugin/src/core/generator.fixtures.ts`
+- `vendor/tenon-sdk/`
 - `changes/change-generator-runtime/01-generator-glb-model.md`
+- `changes/change-generator-runtime/02-host-preview.md`

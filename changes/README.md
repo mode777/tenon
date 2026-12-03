@@ -10,4 +10,4 @@ use `nsx-apply` to implement and `nsx-sync` to merge the approved deltas into `s
 
 Active changes:
 
-- [Generator runtime](change-generator-runtime/index.md) — doing; stage 01 synced.
+- [Generator runtime](change-generator-runtime/index.md) — doing; stages 01–02 synced.

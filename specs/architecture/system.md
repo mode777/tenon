@@ -12,6 +12,7 @@ runtime and build tooling stay outside the plugin.
 | Exo shell | both | Sandboxed iframe protocol through `@exo/plugin-sdk`; workspace read/list/write, tabs, dirty state, save, consent, theme, panels, commands |
 | Workspace | in | JSON authoring documents under the workspace root plus `assets/**`; `project.json` is the Tenon manifest |
 | GitHub Pages | out | Static plugin bundle from `plugin/dist`; manifest and frame pages |
+| TENON Generator Host | out | Sandboxed iframe client through the vendored `@tenon/sdk`; returns a validated GLB. The live demo host is the default; a production origin is deployment-specific. |
 | Tenon CLI/CI and engine | out | Consume authoring JSON; produce and run the engine-specific runtime build. Not implemented in this repository's plugin. |
 
 ## Constraints
@@ -33,6 +34,12 @@ runtime and build tooling stay outside the plugin.
 - A generator-enabled GLB is an asset, not an entity or a separate document format. Its
   `TENON_generator` payload supplies the generator descriptor, parameter schema, and baked
   fallback; the scene stores the per-entity values. (`feature-generators.md`)
+- Generator execution uses the vendored TENON Generator Host SDK and the live demo host by
+  default. The host is on a separate opaque-origin iframe; Tenon never executes generator
+  source in its own frame. (`vendor/VENDORED.md`, TD-11 successor in stage 04)
+- Generator nodes auto-run on scene open without a consent prompt; the host sandbox is the
+  execution boundary. This is a deliberate deviation from the extension's explicit-action
+  rule and is documented in stage 02.
 - Validation is live in each frame and project-wide in the project editor. Errors never block
   Save. (`../docs/technical-decisions.md` TD-16)
 - The plugin is a static site on GitHub Pages; it has no server-side component.
@@ -46,6 +53,7 @@ runtime and build tooling stay outside the plugin.
 | Controller | Register file editors, panels, and commands; complete registration | SDK, manifest | `plugin/src/controller.ts` |
 | Core model | Parse and serialize schema/project/scene JSON; resolve imports; compose definitions; validate; derive scene surfaces and debug expansion; load workspace; shared per-document history | SDK types only at the workspace edge | `plugin/src/core/`, [core model](core-model.md) |
 | Generator model | Parse `TENON_generator` from referenced GLBs; validate payload, parameters, and node identity; load generator assets; validate scene generator values | Core model, SDK binary reads | `plugin/src/core/generator.ts`, `generator-assets.ts` |
+| Generator runtime | Resolve scene generator instances; run the host with source/hash/values; queue runs; load GLB previews; own sessions and disposal | Generator model, `@tenon/sdk`, three.js | `plugin/src/scene/generator-runtime.ts`, `generator-preview.ts`, `generator-instances.ts`, `GeneratorDrawer.tsx` |
 | Project hub | List schemas/scenes/levels; New Schema and New Scene actions; open project settings | SDK view client, core templates | `plugin/src/project/` |
 | Project editor | Edit `project.json` import map; project-wide schema/scene validation; build readiness | Core project/schema/scene | `plugin/src/project-editor/` |
 | Schema editor | Author one schema bundle: identity, imports, definitions, composition, fields, enums, events, effective view, validation | Core schema | `plugin/src/schema/` |
@@ -74,7 +82,11 @@ runtime and build tooling stay outside the plugin.
 6. The scene/level editor's runtime harness derives host-visible events, validates emitted
    payloads, applies editor-local debug bindings, and renders transient transform overrides.
    Bindings, logs, and overrides stay in the frame; they are not saved or added to history.
-7. Build and playtest run outside the plugin. The project editor reports readiness and the
+7. The scene/level editor resolves generator instances from the document, scene values, and
+   parsed assets. It runs them sequentially through the vendored host SDK, validates the
+   returned GLB, and replaces only the matching generator node's children with the preview.
+   The Generators drawer edits the full scene value map and triggers a re-bake.
+8. Build and playtest run outside the plugin. The project editor reports readiness and the
    planned `tenon build` command but does not write artifacts.
 
 ## Other concerns
@@ -92,6 +104,12 @@ runtime and build tooling stay outside the plugin.
   executing generator code. Payload and parameter issues appear in scene/project validation;
   an omitted scene node entry warns and uses the GLB values. The baked subtree remains the
   viewport fallback. (`../plugin/src/core/generator.ts`, `generator-assets.ts`)
+- **Generator runtime.** The scene/level editor owns the host client, sessions, and preview
+  objects. It auto-runs generator nodes on load and on value changes, sequentially, and shows
+  queued/running/ready/error status in the Generators drawer. The default host URL is the
+  live GitHub Pages demo; a production deployment must use a dedicated origin. The host SDK
+  is vendored at a pinned commit. (`plugin/src/scene/generator-runtime.ts`,
+  `vendor/VENDORED.md`, `feature-generators.md`)
 - **Runtime harness.** The scene/level editor owns an in-memory event harness. It lists the
   document's root and promoted events plus, in level mode, each scene instance's public
   surface. Bindings, event logs, and transform overrides are frame-local, never saved or
@@ -126,6 +144,7 @@ runtime and build tooling stay outside the plugin.
 | Undo/redo is plugin-owned shared snapshot history; Exo sends id-less intents | Keeps history with the buffer and lets every format editor share one behavior | TD-32 |
 | Event bindings and runtime previews are editor-local, not authoring data | Proves the event contract without making Tenon author behavior or dirtying scenes | TD-09, TD-19, TD-33 |
 | A generator-enabled GLB is the generative asset and the scene stores its values | Keeps assets composable and the scene reproducible without a cache | `feature-generators.md`, stage 01 |
+| Generator source runs only in the TENON host sandbox; previews are editor-local | Keeps untrusted code out of the plugin frame and authoring files | `feature-generators.md`, stage 02, `vendor/VENDORED.md` |
 | Validation is live; Save is never refused for validation errors | Prevents data loss during incomplete authoring | TD-16 |
 
 ## Module architecture

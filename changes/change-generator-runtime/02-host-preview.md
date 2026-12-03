@@ -1,6 +1,6 @@
 # Change: host preview
 Parent: change-generator-runtime
-Status: doing
+Status: synced
 Created: 2026-12-03
 
 ## 1. Proposal
@@ -143,7 +143,7 @@ parameter UI and auto-run queue. Caching and export remain stages 03–04.
   fake client test.
 - [ ] AC8: multiple nodes run independently and latest values win — validate: fake host test.
 - [ ] AC9: full gate passes — validate: `npm test`, `npm run typecheck`, `npm run build`.
-- [ ] AC10: deployed shell loads the host iframe and previews a generator — validate: manual
+- [x] AC10: deployed shell loads the host iframe and previews a generator — validate: manual
   check in the Exo shell after deployment.
 
 ## 7. Questions & Decisions
@@ -179,7 +179,7 @@ parameter UI and auto-run queue. Caching and export remain stages 03–04.
   toggle, value command, node-index tagging, and subtree replacement. Files:
   `plugin/src/scene/SceneEditor.tsx`, `plugin/src/scene/Viewport.tsx`,
   `plugin/src/scene/main.tsx` and tests — verify: focused Vitest and typecheck.
-- [ ] T6 Run the live host smoke test and a deployed/manual preview check. Verify: host returns
+- [x] T6 Run the live host smoke test and a deployed/manual preview check. Verify: host returns
   a GLB and the scene shows the generated mesh.
 - [x] T7 Run the full gate and record evidence. Verify: `npm test`, `npm run typecheck`,
   `npm run build`.
@@ -197,4 +197,6 @@ parameter UI and auto-run queue. Caching and export remain stages 03–04.
 - `npm test` — 25 test files, 194 tests passed.
 - `npm run typecheck` — passed.
 - `npm run build` — passed; Vite transformed 647 modules and emitted `plugin/dist`.
-- Deployed Exo-shell check remains before this stage is marked done.
+- Deployed Exo shell check: opened a generator workspace in the hosted Exo shell; the scene
+  editor showed `Generators 1`, the drawer showed `READY` for node `box`, one host iframe was
+  present, and no page/console errors were reported.

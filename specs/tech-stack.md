@@ -7,6 +7,11 @@
 - **3D:** three.js 0.187 with `@react-three/fiber` 9 and `@react-three/drei` 10.
 - **Plugin SDK:** vendored `@exo/plugin-sdk` 1.11.0 in `../sdk/`; the plugin depends on the
   exact same version. The SDK is copied from upstream and must stay unmodified.
+- **Generator host SDK:** vendored `@tenon/sdk`, `@tenon/protocol`, and
+  `@tenon/output-validator` 0.0.0 in `../vendor/` at TENON host commit `35e2321`. The live host
+  entry defaults to `https://mode777.github.io/tenon-generator-host/v1/embed.html`.
+- **Generator runtime:** pinned three.js `0.180.0` and ABI `tenon-generator-v1` in the host;
+  returned GLBs are rendered by the plugin's three.js `0.187`.
 - **Host:** Exo editor shell. The plugin manifest declares `engines.exo: ">=0.11.0"`. Shell
   menu and palette Undo/Redo require Exo 0.13.0+; frame controls and shortcuts remain the
   fallback.
@@ -20,7 +25,7 @@
 
 - **Install:** `npm install`
 - **Dev server:** `npm run dev` — Vite on `http://localhost:5175`
-- **Test all:** `npm test` — runs the plugin Vitest suite (21 files, 178 tests at the time
+- **Test all:** `npm test` — runs the plugin Vitest suite (25 files, 194 tests at the time
   of this baseline)
 - **Test one:** from `plugin/`, `npx vitest run <test-file>`
 - **Typecheck:** `npm run typecheck` — `tsc --noEmit`
