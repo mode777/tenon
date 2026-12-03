@@ -1,6 +1,9 @@
 {
   "id": "scene_level01",
-  "requires": ["basic3d@1.0.0", "gameA@1.0.0"],
+  "requires": [
+    "basic3d@1.0.0",
+    "gameA@1.0.0"
+  ],
   "root": "root",
   "entities": [
     {
@@ -13,8 +16,16 @@
       "scene": "/scenes/train.scene.json",
       "parent": "root",
       "transform": {
-        "position": [0, 0, 0],
-        "rotation": [0, 25, 0]
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          25,
+          0
+        ]
       },
       "props": {
         "power": 2,
@@ -39,7 +50,11 @@
       "type": "basic3d:node",
       "parent": "root",
       "transform": {
-        "position": [-0.6, 0, -2]
+        "position": [
+          -0.6,
+          0,
+          -2
+        ]
       }
     },
     {
@@ -48,8 +63,16 @@
       "type": "basic3d:mesh",
       "parent": "door_1",
       "transform": {
-        "position": [0.6, 0.75, 0],
-        "scale": [1.2, 1.5, 0.12]
+        "position": [
+          0.6,
+          0.75,
+          0
+        ],
+        "scale": [
+          1.2,
+          1.5,
+          0.12
+        ]
       },
       "props": {
         "mesh": "/assets/cube.glb"
@@ -61,7 +84,43 @@
       "type": "basic3d:directionalLight",
       "parent": "root",
       "transform": {
-        "rotation": [45, -30, 0]
+        "rotation": [
+          45,
+          -30,
+          0
+        ]
+      }
+    },
+    {
+      "id": "generated_box_1",
+      "name": "Generated box",
+      "type": "basic3d:mesh",
+      "parent": "root",
+      "transform": {
+        "position": [
+          2.5,
+          1,
+          2
+        ]
+      },
+      "props": {
+        "mesh": "/assets/generated-box.glb"
+      },
+      "generators": {
+        "mesh": {
+          "nodes": [
+            {
+              "node": 0,
+              "name": "box",
+              "values": {
+                "width": 2,
+                "height": 2,
+                "depth": 2,
+                "color": "#c8b89e"
+              }
+            }
+          ]
+        }
       }
     }
   ],

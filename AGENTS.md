@@ -3,19 +3,22 @@
 ## What this repo is
 
 Tenon is a browser-based, schema-driven 3D entity and scene editor. The repo contains
-the implemented M1–M3 Tenon Exo plugin (`plugin/`), its vendored SDK (`sdk/`), demo
-workspaces (`examples/m1-workspace/`, `examples/m2-workspace/`), and the design docs.
-Generator, lightmap, and runtime-build milestones remain design-only.
+the implemented M1–M4 generator runtime Tenon Exo plugin (`plugin/`), its vendored SDKs
+(`sdk/`, `vendor/`), demo workspaces (`examples/m1-workspace/`, `examples/m2-workspace/`),
+and the design docs. Lightmap, runtime-build, and generator-export milestones remain
+design-only.
 
 The plugin, manifest, project hub, schema editor, project editor, scene/level editor,
-and example workspaces exist. Future roadmap formats (`generators/`, `build/`, generator
-scripts, generator editor) are still planned; do not create them just to "verify" a doc.
+generator host preview and `.tenon` cache, and example workspaces exist. Future roadmap
+formats (`build/`, generator export) are still planned; do not create them just to "verify"
+a doc.
 
 ## Where things live
 
 - `README.md` — pitch, live URLs, development commands, document index, status.
-- `plugin/` — implemented Tenon Exo plugin: manifest, controller, project hub, schema editor, project editor, scene/level editor.
-- `sdk/` — vendored `@exo/plugin-sdk`; keep unmodified against upstream.
+- `plugin/` — implemented Tenon Exo plugin: manifest, controller, project hub, schema editor, project editor, scene/level editor, generator host runtime and cache.
+- `sdk/` — vendored `@exo/plugin-sdk` 1.12.0; keep unmodified against upstream.
+- `vendor/` — pinned TENON Generator Host SDK packages (`@tenon/sdk`, protocol, output validator) at host commit `35e2321`.
 - `examples/m1-workspace/` — live M1 demo workspace with sample schemas.
 - `examples/m2-workspace/` — live M2/M3 demo workspace with schemas, a train scene, a level, a GLB asset, and the runtime event harness demo.
 - `.github/workflows/deploy.yml` — GitHub Pages deployment for the plugin.
@@ -63,7 +66,16 @@ scripts, generator editor) are still planned; do not create them just to "verify
 ## Model invariants (do not contradict)
 
 - Authoring is engine-agnostic JSON; the runtime build is engine-specific and one-way.
-  Runtime contains no generators, editor metadata, scene instances, or authoring data.
+  Runtime contains no generator source, editor metadata, scene instances, or authoring data.
+- A `.glb` under `assets/` carrying `TENON_generator` is the only generative asset format.
+  There is no `generators/` directory or generator editor. The scene stores
+  `generators` values keyed by `assetRef` field and node; those full values are authoritative
+  and the GLB payload values are defaults.
+- Generator source runs only in the sandboxed TENON host iframe. Successful node bakes are
+  cached under disposable `.tenon/generators/` via Exo `workspace:files`; the cache is
+  content-addressed, pruned per scene, gitignored, and never authoring data.
+- Exporting a node GLB writes a new non-parametric `assets/` file through `requestNewFile`;
+  the runtime build and generator export remain outside the plugin.
 - Every entity has a built-in transform (position/rotation/scale) stored outside
   `props`; omitted transforms are identity. Transforms are never promoted; a scene
   instance transform places the referenced scene.
@@ -107,7 +119,8 @@ scripts, generator editor) are still planned; do not create them just to "verify
 
 - The Tenon editor is one Exo editor plugin. The Exo shell owns the workspace, tabs,
   dirty state, saves, consent, and theme. Tenon owns one frame editor per authoring
-  format: project, schema, scene/level, and generator.
+  format: project, schema, and scene/level. Generator-enabled GLBs are assets, not an
+  editor format.
 - `project.json` is Tenon's manifest. `exo.json` and `.exo/**` are shell-owned; Tenon
   never reads, writes, or lists them.
 - Format editors are per format, never per definition. Adding a definition changes
@@ -122,13 +135,15 @@ scripts, generator editor) are still planned; do not create them just to "verify
   notices. The editor remains the only writer.
 - New Schema and New Scene require Exo 0.8.0+ command-scoped user activation; the panel
   may call `requestNewFile` during its live command invocation without owning DOM focus.
-- The schema and project editors are DOM-only frames. The scene editor is M2 and adds
-  the three.js viewport; M3 adds its frame-local runtime event harness. The generator
-  editor is still later.
+- The schema and project editors are DOM-only frames. The scene editor adds the three.js
+  viewport, M3's frame-local runtime event harness, and M4's Generators drawer/host runtime.
+  Generator export, build, and runtime bake are still later.
 - Each open document is its own frame with its own buffer, selection, undo/redo, and
   validation. Frames do not share mutable state.
-- The plugin writes only the open document through the shell save handler; new files
-  come from user-invoked shell actions, and build and playtest run outside the plugin.
+- Authoring writes go only through the shell save handler for the open document; new
+  authoring files come from user-invoked shell actions. The plugin also writes derived
+  `.tenon/` cache files through `workspace:files`; it never writes another authoring file.
+  Build and playtest run outside the plugin.
 
 ## Nanospec docs
 

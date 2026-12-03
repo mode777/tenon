@@ -1,15 +1,17 @@
-# M2/M3 demo workspace
+# M2/M3/M4 demo workspace
 
-A complete Tenon M2/M3 project: schemas, a reusable train scene, a level that instances
-it, a GLB mesh asset, and a runtime event harness. Requires Exo shell **0.11.0+** for the
-scene companion panels; the panels use active-editor context introduced in Exo 0.10.0.
+A complete Tenon project: schemas, a reusable train scene, a level that instances it, normal
+and generator-enabled GLB assets, a runtime event harness, and a disposable generator cache.
+Requires Exo shell **0.14.0+** for `workspace:files` and the scene companion panels.
 
 ```text
 m2-workspace/
 ├─ exo.json
 ├─ project.json
 ├─ assets/
-│  └─ cube.glb
+│  ├─ cube.glb
+│  └─ generated-box.glb
+├─ .tenon/                # generated cache, gitignored and safe to delete
 ├─ levels/
 │  └─ level01.scene.json
 ├─ scenes/
@@ -38,8 +40,15 @@ m2-workspace/
 8. On **Events**, emit `train_1.onButtonPressed`. The door swings open in the viewport and
    the **Event log** records the binding result. Emit `train_1.onButtonHeld` to enter and
    log the typed `seconds` payload.
-9. Save the level. The runtime binding and door rotation are not part of the saved scene;
-   the event harness is debug state, not authoring data.
+9. Select **Generated box**, open the **Generators** drawer, and confirm the node is
+   `READY`. Change **Width** or **Height**; the box re-bakes through the TENON host and the
+   new values are stored in the level. The first successful bake appears under
+   `.tenon/generators/`; reopen the level and it loads from the cache without a host run.
+10. Use **Export GLB** to write a non-parametric copy into `assets/` through the shell New
+    File dialog. It has no `TENON_generator` extension.
+11. Save the level. The runtime binding and door rotation are not part of the saved scene;
+    the event harness is debug state, not authoring data. `.tenon/` is disposable and is not
+    part of the scene.
 
 ## What it demonstrates
 
@@ -54,6 +63,8 @@ m2-workspace/
   `gameA:button` entity through the slot, and contains a hinged door that the runtime
   harness can rotate from the promoted train event.
 - `assets/cube.glb` is a real glTF binary used by the body and wheel mesh instances.
+- `assets/generated-box.glb` carries a `TENON_generator` box generator; the level stores its
+  full parameter values and previews/caches the host result.
 - Scene and asset references use workspace-absolute paths (`/scenes/…`, `/assets/…`);
   scene-relative paths (`../assets/…`) are equally valid and resolved against the
   containing scene.

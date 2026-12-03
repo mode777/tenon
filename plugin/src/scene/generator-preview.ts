@@ -5,6 +5,8 @@ export interface GeneratorPreview {
   field: string
   node: number
   object: THREE.Object3D
+  /** The validated non-parametric GLB returned by the host or cache. */
+  glb: ArrayBuffer
 }
 
 type LoadedGltf = Awaited<ReturnType<GLTFLoader['parseAsync']>>

@@ -17,7 +17,7 @@ describe('generator previews', () => {
     const previewObject = new THREE.Group()
     previewObject.name = 'preview'
     const applied = applyGeneratorPreviews(source, [
-      { field: 'mesh', node: 0, object: previewObject },
+      { field: 'mesh', node: 0, object: previewObject, glb: new ArrayBuffer(1) },
     ])
     expect(applied.getObjectByName('baked')).toBeUndefined()
     expect(applied.getObjectByName('preview')).toBeTruthy()

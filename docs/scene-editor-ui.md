@@ -133,5 +133,6 @@ three.js viewport, schema-generated Inspector and Inspection shell panels, entit
 palettes, asset placement, scene instances, direct-child field and event promotions, slots, host
 attachments, input entity refs, undo/redo, and debug expansion.
 
-Not included in M2: the events runtime harness (added in M3, TD-33), generators, build/bake,
+Not included in M2: the events runtime harness (added in M3, TD-33), generator preview and
+cache (added in M4, TD-34), build/bake,
 lightmaps, 2D orthographic views, and cross-file refactors. Those remain their own milestones.

@@ -95,6 +95,7 @@ export function SceneEditor({
   const [external, setExternal] = useState<FileChangedPayload | null>(null)
   const [runtimeOpen, setRuntimeOpen] = useState(false)
   const [generatorOpen, setGeneratorOpen] = useState(false)
+  const [exportingKey, setExportingKey] = useState<string | null>(null)
   const [bindings, setBindings] = useState<RuntimeBinding[]>([])
   const [runtimeLog, setRuntimeLog] = useState<RuntimeEventLogEntry[]>([])
   const [runtimeTransforms, setRuntimeTransforms] = useState<Record<string, EntityTransform>>({})
@@ -216,6 +217,32 @@ export function SceneEditor({
       [instance.field]: { ...(existing ?? {}), nodes },
     }
     commit(next)
+  }
+
+  const exportGenerator = async (instance: ResolvedGeneratorNode) => {
+    const preview = generatorRuntime.previews[instance.entityId]?.find(
+      (item) => item.field === instance.field && item.node === instance.node.index,
+    )
+    if (!preview) {
+      showNotice('Generate this node before exporting it.')
+      return
+    }
+    const name = (instance.node.name ?? `node${instance.node.index}`)
+      .replace(/[^A-Za-z0-9._-]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+    setExportingKey(instance.key)
+    try {
+      const result = await client.requestNewFile({
+        bytes: preview.glb,
+        suggestedName: `${instance.entityId}-${name || `node${instance.node.index}`}.glb`,
+        directory: '/assets',
+      })
+      if (result) showNotice(`Exported ${result.path}`)
+    } catch (error) {
+      showError(error)
+    } finally {
+      setExportingKey(null)
+    }
   }
 
   useEffect(() => {
@@ -667,6 +694,8 @@ export function SceneEditor({
             statuses={generatorRuntime.statuses}
             onSetValues={setGeneratorValues}
             onRetry={generatorRuntime.retry}
+            onExport={(instance) => void exportGenerator(instance)}
+            exportingKey={exportingKey}
             onClose={() => setGeneratorOpen(false)}
           />
         )}

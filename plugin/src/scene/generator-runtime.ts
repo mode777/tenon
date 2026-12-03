@@ -287,13 +287,14 @@ function withPreview(
   previews: Record<string, GeneratorPreview[]>,
   node: ResolvedGeneratorNode,
   object: THREE.Object3D,
+  glb: ArrayBuffer,
 ): Record<string, GeneratorPreview[]> {
   const list = (previews[node.entityId] ?? []).filter(
     (preview) => !(preview.field === node.field && preview.node === node.node.index),
   )
   return {
     ...previews,
-    [node.entityId]: [...list, { field: node.field, node: node.node.index, object }],
+    [node.entityId]: [...list, { field: node.field, node: node.node.index, object, glb }],
   }
 }
 
@@ -380,7 +381,7 @@ export function useGeneratorRuntime(options: GeneratorRuntimeOptions): Generator
             try {
               const object = await loadGeneratorPreview(cached)
               if (cancelled) break
-              setPreviews((prev) => withPreview(prev, node, object))
+              setPreviews((prev) => withPreview(prev, node, object, cached))
               signaturesRef.current.set(node.key, signature)
               setStatuses((prev) => ({
                 ...prev,
@@ -395,7 +396,7 @@ export function useGeneratorRuntime(options: GeneratorRuntimeOptions): Generator
           const result = await runner.run(node)
           const object = await loadGeneratorPreview(result.glb)
           if (cancelled) break
-          setPreviews((prev) => withPreview(prev, node, object))
+          setPreviews((prev) => withPreview(prev, node, object, result.glb))
           signaturesRef.current.set(node.key, signature)
           let cacheState: GeneratorRunStatus['cache'] = 'unavailable'
           let cacheWarning: string | undefined

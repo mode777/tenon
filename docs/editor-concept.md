@@ -21,7 +21,7 @@ A **level** is simply a scene document used as the top-level world.
 | **Promotion** | An alias from a direct child field or event to the scene root. Defines public API. |
 | **Slot** | A named transform exposed by a scene where a host may attach an entity. |
 | **Event** | A named output with an optional typed payload. Declared by a definition, emitted by the engine class. |
-| **Generator** | A parameterized asset source. Runs in the editor/build; bakes to a static mesh. |
+| **Generator** | A `TENON_generator` GLB node. Runs in the sandboxed host for preview; the scene stores its values and the build bakes a static mesh. |
 
 Definitions are flat after composition. Composition is schema/build-time and data-only:
 it includes fields, defaults, and events, never engine classes or behavior. Abstract
@@ -165,16 +165,28 @@ A button inside a train can stay internal. The train promotes `buttonPressed`; t
 
 ## Generators
 
-Generators are parameterized asset sources.
+A `.glb` under `assets/` carrying `TENON_generator` is the generative asset format. There is
+no separate generator definition file and no generator editor (TD-34).
 
-- A generator definition declares a parameter schema and a script or graph entry point.
-- A generator instance stores parameter values and a seed.
-- The editor runs generators to produce preview meshes.
-- The authoring document stores the generator reference, parameters, seed, and version/hash. It does not store the generated mesh.
-- At build time, the generator is baked to a static mesh for the runtime.
-- A generator produces an **asset**, not runtime entities. It becomes a baked mesh.
-- Interactive parts are separate entities. A house generator can produce the shell and door opening; the door is a separate runtime entity with its own behavior.
-- Generator parameters use the same field types and defaults as schema fields.
+- The GLB carries the generator descriptor, source or URL plus hash, parameter schema and
+  values, and a baked subtree. One GLB may carry several generator nodes.
+- A scene entity's `assetRef` points at the GLB. The scene stores `generators` keyed by
+  `assetRef` field, with a node list of `{ node, name?, values }`. The scene values are
+  authoritative full maps; the payload values are defaults.
+- The scene editor shows each node's descriptor-driven parameter form, runs it through the
+  sandboxed TENON host, replaces only the matching node's baked children, and keeps the baked
+  fallback when a run fails.
+- Successful bakes are cached under disposable `.tenon/generators/`. The cache is read before
+  the host, pruned per scene, gitignored, and safe to delete.
+- A node GLB can be exported as a normal non-parametric `assets/` GLB. The export has no
+  generator extension.
+- At build time the generator is baked to a static mesh for the runtime; the runtime loads
+  baked meshes and never runs generator source.
+- A generator produces an **asset**, not runtime entities. Interactive parts are separate
+  entities. A house generator can produce the shell and door opening; the door is a separate
+  runtime entity with its own behavior.
+- Generator parameters use the extension's scalar and colour schema; a seed is an ordinary
+  integer parameter. Per-scene-instance overrides are not supported.
 
 ## Imported meshes
 
@@ -201,8 +213,8 @@ assets and entities. Tenon does not author the mesh, UVs, or materials.
 
 Tenon has two distinct outputs:
 
-- **Authoring documents** — editable JSON. Source of truth. Entities, scenes, schema references, generator parameters, promotions, and bake settings.
-- **Runtime bake** — generated build output. Baked meshes, lightmaps, resolved entity instances, local transforms and parent links, flat properties, and event bindings as needed. No generators, editor metadata, or authoring data.
+- **Authoring documents** — editable JSON. Source of truth. Entities, scenes, schema references, generator values, promotions, and bake settings.
+- **Runtime bake** — generated build output. Baked meshes, lightmaps, resolved entity instances, local transforms and parent links, flat properties, and event bindings as needed. No generator source, editor metadata, or authoring data.
 
 The editor edits authoring documents and saves them through the Exo shell. Build and playtest run outside the editor frame: the Tenon CLI/CI writes the bake, and the playtest runner loads it. The plugin never writes build output. The runtime never runs generators or bakes lightmaps. The build resolves scene composition boundaries, not the entity transform hierarchy; the runtime keeps the resolved parent links so dynamic parent movement propagates to children.
 
@@ -222,10 +234,10 @@ The plugin contributes one visible frame editor per authoring format:
 |---|---|---|
 | **Project** | `project.json` | Import map, resolved schema versions, project-wide validation, build readiness |
 | **Schema** | `schemas/*.schema.json` | Definition tree, composition, fields, enums, defaults, events, read-only builtins |
-| **Scene** | `scenes/*.scene.json`, `levels/*.scene.json` | 3D viewport, shell Hierarchy & Assets/Inspector/Inspection panels, promotions, slots |
-| **Generator** | `generators/*/generator.json` | Parameter form, seed, preview, bake settings |
+| **Scene** | `scenes/*.scene.json`, `levels/*.scene.json` | 3D viewport, shell Hierarchy & Assets/Inspector/Inspection panels, promotions, slots, Generators drawer |
 
-A level is a scene document used as the top-level world, so it opens in the scene
+Generator-enabled GLBs are assets, not an editor format; the scene editor's Generators drawer
+edits their values. A level is a scene document used as the top-level world, so it opens in the scene
 editor with level-only controls. There is no separate level format and no level
 field in the document; the `levels/` path selects level mode.
 
@@ -243,8 +255,8 @@ editor remains the only document owner.
 
 The editors are per format, not per definition. Adding a concrete definition is
 a schema edit; it does not add a page, a glob, or editor code. The schema editor is
-M1; the project and scene/level editors are M2; the runtime event harness is M3; the
-generator editor follows.
+M1; the project and scene/level editors are M2; the runtime event harness is M3; generator
+preview and caching are M4.
 
 ### Scene and level editor
 
@@ -282,16 +294,18 @@ The schema editor UI and its M1 scope are specified in [Schema editor UI](schema
 
 - Import map from namespaces to builtin, project-relative, or HTTPS locations.
 - Resolved schema versions and content hashes.
-- Project-wide validation across schemas, scenes, generators, and assets.
+- Project-wide validation across schemas, scenes, generator-enabled assets, and assets.
 - Build readiness and the exact build command. Builds and playtests run outside
   the editor frame.
 
-### Generator editor
+### Generator assets
 
-- Parameter form generated from the generator parameter schema.
-- Seed, preview, and bake settings.
-- Generator script entry opens in a code editor; Tenon references it but does not
-  author generator code.
+- A `.glb` with `TENON_generator` is placed through an entity `assetRef`; the scene stores the
+  per-node values.
+- The Generators drawer shows the descriptor-driven parameter form, run status, cache status,
+  and re-bake/export actions.
+- Generator source and the host iframe stay outside the plugin realm; the cache is disposable.
+- Tenon references generator source but does not author it.
 
 ### Frame rules
 

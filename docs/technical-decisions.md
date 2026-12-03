@@ -34,7 +34,7 @@ not in the plugin frame; the plugin never writes build output (TD-26).
 | Placement / transforms | Position, rotate, scale; parent; attach to slots | Resolve hierarchy; keep local transforms and parent links; cache initial world transforms | Spawn in hierarchy; propagate dynamic transforms to children |
 | Property values | Author defaults and overrides | Resolve effective flat property list | Apply on spawn; mutate through gameplay |
 | Events | Declare events on definitions; promote child events | Preserve declarations; resolve bindings | Emit/dispatch |
-| Parametric geometry | Set generator, parameters, seed; preview | Run generator; bake mesh | Load baked mesh |
+| Parametric geometry | Set generator node values; preview through the host; cache derived bakes | Run generator from scene values; bake mesh | Load baked mesh |
 | Imported meshes | Browse and reference an existing asset; place | Optimize; compress; generate LODs | Load and render |
 | Materials / textures | Assign materials; set parameters | Compress textures; cook materials | Upload, bind, sample |
 | Lightmaps | Place lights; set bake settings; choose UV channel | Bake GI; build atlas; generate lightmap UVs | Sample lightmaps |
@@ -71,11 +71,9 @@ project/                 # Exo workspace root = Tenon project root
 │  └─ door.scene.json
 ├─ levels/
 │  └─ level01.scene.json
-├─ generators/
-│  └─ floorRing/
-│     ├─ generator.json
-│     └─ generator.mjs
 ├─ assets/
+│  └─ generated-box.glb # carries TENON_generator
+├─ .tenon/               # disposable generator cache (gitignored)
 └─ build/
    └─ level01/
       ├─ manifest.json
@@ -365,7 +363,11 @@ A host attaches an entity by referencing the scene instance and slot:
 - Scene internals remain private and read-only from the host. Host-owned content attaches only through declared slots.
 - At build time, an attachment becomes a concrete parent link beneath the resolved slot anchor; the slot name may not survive into the runtime (TD-23).
 
-## TD-11 — Generators
+## TD-11 — Generators (superseded by TD-34)
+
+Superseded 2026-12-03 by TD-34. This section is retained for history; the
+`generators/<name>/generator.json` format and the separate generator editor are no longer
+supported.
 
 A generator is a parameterized asset source.
 
@@ -412,10 +414,11 @@ Authoring data is JSON. Local file locations are project-relative; schema import
 - Project manifest: `project.json`.
 - Project schema bundles: `schemas/*.schema.json`; bundles declare package imports and the project import map resolves their locations (TD-25, TD-29).
 - Scene documents: `scenes/*.scene.json`, `levels/*.scene.json`.
-- Generator definitions: `generators/<name>/generator.json` plus script/graph files.
 - Assets: `assets/`, referenced from entity `assetRef` fields by a workspace-absolute
   path (`/assets/foo.glb`) or a scene-relative path (`../assets/foo.glb`); the editor
-  writes the workspace-absolute form when picking from the asset list.
+  writes the workspace-absolute form when picking from the asset list. A generator-enabled
+  GLB is an asset under `assets/` carrying `TENON_generator` (TD-34); there is no
+  `generators/` directory.
 - Entity transforms live on the entity instance outside `props`; omitted components default to identity.
 - No authoring file contains baked meshes, lightmaps, or generated geometry.
 - IDs are stable and local. Names are display labels.
@@ -479,7 +482,7 @@ Authoring stores the settings that produce them. The runtime stores the results.
 
 The editor UI is one Exo plugin (TD-26). Each format editor is a separate frame.
 The schema and project editors are DOM-only React frames. The scene editor adds
-the 3D stack; the generator editor may reuse it for preview:
+the 3D stack, including the generator preview and parameter drawer:
 
 - TypeScript and React for every frame.
 - three.js for immediate representation in the scene editor and generator preview.
@@ -714,9 +717,10 @@ declares these file editors:
 | `schemas/*.schema.json` | `editors/schema.html` | Tenon Schema | Schema |
 | `scenes/*.scene.json` | `editors/scene.html` | Tenon Scene | Scene |
 | `levels/*.scene.json` | `editors/scene.html` | Tenon Level | Scene in level mode |
-| `generators/*/generator.json` | `editors/generator.html` | Tenon Generator | Generator |
 
 The controller is `plugin.html`; every entry stays inside the plugin root.
+Generator-enabled GLBs are assets, not a file-editor format; their parameters live in the
+scene editor's Generators drawer (TD-34).
 
 The plugin also contributes one project-level panel, three scene panels, and two commands:
 
@@ -773,8 +777,9 @@ The plugin also contributes one project-level panel, three scene panels, and two
   actions; dirty state and Save are unavailable rather than failing on write.
 - The manifest requests the least permissions that cover the formats:
   `workspace:read` and `workspace:write` for editing, `workspace:list` for the
-  project hub, project resolution, and asset browsers, and `events:subscribe` for
-  live theme changes and the scene panel bridge. No permission is requested for an
+  project hub, project resolution, and asset browsers, `workspace:files` for the
+  disposable `.tenon` generator cache (TD-34), and `events:subscribe` for live
+  theme changes and the scene panel bridge. No permission is requested for an
   unused capability.
 - The manifest declares the minimum Exo shell range that supports every
   contribution and permission it uses. Consent covers the origin, plugin root,
@@ -1014,8 +1019,9 @@ sends id-less `shell/undo` and `shell/redo` intents to the active writable edito
 - Dirty is the serialized-text comparison. A successful save keeps history and updates the
   saved baseline; an external reload clears history. Undoing back to the saved text reports
   clean without a write.
-- The vendored SDK is `@exo/plugin-sdk` 1.11.0. The manifest keeps `engines.exo: ">=0.11.0"`
-  because the intents are additive; shell menu/palette undo requires Exo 0.13.0+.
+- The vendored SDK is `@exo/plugin-sdk` 1.12.0. The manifest floor is now
+  `engines.exo: ">=0.14.0"` for general workspace file operations; shell menu/palette undo
+  requires Exo 0.13.0+, which the floor covers.
 
 ## TD-33 — Editor event harness
 
@@ -1035,3 +1041,37 @@ engine runtime exists. It is a debug tool, not the runtime build.
   does not dirty the document, and is cleared by reset, reload, or an authoring edit.
 - The harness is not the engine. It does not run engine classes, propagate events, animate,
   bake, or produce build output. The runtime keeps the event contract in TD-09.
+
+## TD-34 — Generator-enabled GLB assets
+
+A `.glb` under `assets/` carrying a `TENON_generator` node extension is the only supported
+generative asset format. There is no `generators/` directory and no generator editor. TD-11 is
+superseded.
+
+- The payload carries generator metadata (`javascript-esm` entry, ABI, three `0.180.0`
+  runtime, source/URL plus SHA-256, imports, licence, provenance), a parameter schema and
+  values, and a baked child subtree. One GLB may carry multiple generator nodes.
+- A scene entity's `assetRef` points at the GLB. The scene stores `generators` keyed by
+  `assetRef` field, with a node list of `{ node, name?, values }`. Values are the full
+  resolved scalar map and override the payload defaults; the scene is authoritative.
+- The editor reads and validates referenced GLBs, shows a Generators drawer, runs nodes
+  through the sandboxed TENON host, replaces only the matching node's baked children, and
+  keeps the baked subtree on failure. Generator nodes auto-run on scene open without a
+  consent prompt; this is a deliberate deviation from the extension's explicit-action rule
+  and relies on the host's opaque-origin sandbox.
+- The host SDK is vendored at TENON host commit `35e2321`. The default host is
+  `https://mode777.github.io/tenon-generator-host/v1/embed.html`; the scene editor accepts a
+  configurable URL. The host pins three `0.180.0`; the returned GLB is rendered by Tenon's
+  `0.187`. Source never executes in the plugin frame.
+- Successful bakes are cached under
+  `.tenon/generators/<scene>/<entity>-<field>-<node>-<hash>.glb` using the Exo
+  `workspace:files` permission. The key covers the asset hash, node identity, values, source
+  hash and runtime; cache is read before the host, written on success, and pruned per scene.
+  The cache is subject to Exo's 8 MiB per-write and 64 MiB session limits; failures are
+  non-blocking. `.tenon/` is disposable and gitignored.
+- A cached or generated node GLB can be exported as a normal non-parametric `assets/` GLB
+  through the shell New File dialog. The export has no `TENON_generator` extension.
+- Generator parameters follow the extension's scalar and colour schema; a seed is an ordinary
+  integer parameter. Per-scene-instance generator overrides are not supported.
+- Build and runtime baking remain outside the plugin. The build reads scene values and GLB
+  payloads and bakes meshes; the runtime loads baked meshes and never runs generator source.

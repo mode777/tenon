@@ -122,6 +122,7 @@ function mockClient() {
   const redoListeners = new Set<() => void>()
   const requestPanel = vi.fn(async (panel: string) => ({ panel, open: true }))
   const requestSave = vi.fn()
+  const requestNewFile = vi.fn(async () => ({ path: '/assets/exported-box.glb', version: 'v1' }))
   const client = {
     file: { path: '/levels/level01.scene.json' },
     instanceId: 'editor-1',
@@ -150,6 +151,7 @@ function mockClient() {
     onError: () => () => undefined,
     requestSave,
     requestPanel,
+    requestNewFile,
     openFile: vi.fn(async () => ({ ok: true })),
     publishLocal: vi.fn(async (topic: string) => ({ topic, seq: 1 })),
     subscribeLocal: vi.fn(async (topic: string) => ({ topic, seq: 1 })),
@@ -195,6 +197,7 @@ function mockClient() {
     dirty,
     requestPanel,
     requestSave,
+    requestNewFile,
     emitUndo: () => {
       for (const listener of [...undoListeners]) listener()
     },
@@ -272,8 +275,16 @@ function renderEditor(
   Viewport: ComponentType<SceneViewportProps> = StubViewport,
   generatorFactory?: HostClientFactory,
 ) {
-  const { client, saveHandlers, dirty, requestPanel, requestSave, emitUndo, emitRedo } =
-    mockClient()
+  const {
+    client,
+    saveHandlers,
+    dirty,
+    requestPanel,
+    requestSave,
+    requestNewFile,
+    emitUndo,
+    emitRedo,
+  } = mockClient()
   const result = render(
     <SceneEditor
       client={client}
@@ -286,7 +297,17 @@ function renderEditor(
       Viewport={Viewport}
     />,
   )
-  return { ...result, client, saveHandlers, dirty, requestPanel, requestSave, emitUndo, emitRedo }
+  return {
+    ...result,
+    client,
+    saveHandlers,
+    dirty,
+    requestPanel,
+    requestSave,
+    requestNewFile,
+    emitUndo,
+    emitRedo,
+  }
 }
 
 afterEach(() => {
@@ -357,7 +378,13 @@ describe('SceneEditor', () => {
     const ws = workspace()
     ws.assets = ['/assets/cube.glb', '/assets/ring.glb']
     const { factory } = fakeGeneratorFactory()
-    const { saveHandlers } = renderEditor(doc, ws, true, GeneratorViewport, factory)
+    const { saveHandlers, requestNewFile } = renderEditor(
+      doc,
+      ws,
+      true,
+      GeneratorViewport,
+      factory,
+    )
     await user.click(screen.getByRole('button', { name: 'Select ring' }))
     await waitFor(() =>
       expect(screen.getByTestId('preview-keys').textContent).toContain('ring'),
@@ -367,6 +394,10 @@ describe('SceneEditor', () => {
     fireEvent.change(screen.getByLabelText('Radius'), { target: { value: '8' } })
     const saved = saveHandlers[0]?.()
     expect(saved?.text).toContain('"radius": 8')
+    await user.click(screen.getByRole('button', { name: 'Export GLB' }))
+    expect(requestNewFile).toHaveBeenCalledWith(
+      expect.objectContaining({ directory: '/assets', suggestedName: 'ring-ring.glb' }),
+    )
   })
 
   it('reveals the hierarchy, inspector, and inspection panels', async () => {

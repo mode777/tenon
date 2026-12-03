@@ -1459,6 +1459,7 @@ input[type='checkbox'] {
 .scene-generator-actions {
   display: flex;
   justify-content: flex-end;
+  gap: 6px;
 }
 
 .scene-generator-issues,

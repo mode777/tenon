@@ -211,11 +211,11 @@ The sample loads, resolves defaults, and reports errors for deliberately broken 
 
 **Build**
 
-- Generator definition and instance format.
-- Generator editor: parameter form, seed, and preview.
-- New Generator action on the project hub.
-- A simple script generator with parameters and seed.
-- Build command (CLI/CI): resolve scene composition, run generators, bake meshes.
+- Generator-enabled GLB payload, validation, and per-entity/per-node scene values.
+- Generators drawer: descriptor-driven parameter form, sandboxed host preview, and disposable `.tenon` cache.
+- Non-parametric GLB export through the shell New File dialog.
+- A simple box generator GLB in the example workspace.
+- Build command (CLI/CI): resolve scene composition, read scene values and GLB payloads, run generators, bake meshes.
 - Project editor shows build readiness and the exact command; the plugin does not write build artifacts.
 - Runtime format: manifest, entities with local transforms and parent links, mesh buffers, lightmap placeholders.
 - Minimal runtime viewer that loads a build.
@@ -223,24 +223,26 @@ The sample loads, resolves defaults, and reports errors for deliberately broken 
 
 **Demo**
 
-1. Create a generator from the project hub, then add a parametric floor-ring generator.
-2. Change radius and segments; preview updates.
-3. Add a house generator that produces a shell and door opening.
-4. Place a separate door entity in the opening.
-5. Build the level with the project build command.
-6. Load the runtime build in the viewer.
-7. Confirm the generator does not run at runtime and the door remains interactive.
+1. Add a generator-enabled GLB to `assets/` and place it in a scene.
+2. Change its parameters; the host preview updates and the bake is cached under `.tenon/`.
+3. Reopen the scene; the preview loads from the cache without a host run.
+4. Add a house generator that produces a shell and door opening.
+5. Place a separate door entity in the opening; export a cached node as a non-parametric GLB.
+6. Build the level with the project build command.
+7. Load the runtime build in the viewer.
+8. Confirm the generator source does not run at runtime and the door remains interactive.
 
 **Done when**
 
-- Authoring stores generator parameters, not generated geometry.
+- Authoring stores generator values, not generated geometry.
+- The scene values and GLB payload reproduce the same preview after deleting `.tenon`.
 - Build output contains baked meshes and resolved entities.
 - The build runs outside the Exo plugin; the plugin itself writes no build artifacts.
-- Runtime loads the build without generator scripts.
+- Runtime loads the build without generator source or the host.
 - Scene instances no longer exist at runtime; they are resolved entities.
 - The resolved entity tree keeps parent links and local transforms; moving a parent moves its children.
 - Slot attachments survive as concrete parent links, so an attached entity moves with its host.
-- Changing a generator parameter and rebuilding produces a new runtime result.
+- Changing a generator value and rebuilding produces a new runtime result.
 
 **Not in this milestone:** lightmap baking.
 

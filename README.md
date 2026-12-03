@@ -6,7 +6,7 @@ Tenon is a browser-based, schema-driven 3D entity and scene editor. It keeps aut
 
 The authoring pipeline defines entities, composes them into reusable scenes, and produces a baked runtime world. Game behavior lives in engine classes; the editor stays generic and data-only.
 
-The editor is designed as one Exo editor plugin. The plugin contributes a separate visual editor for each authoring format — project, schema, scene/level, and generator — while the Exo shell owns the workspace, tabs, dirty state, saves, consent, and theme.
+The editor is designed as one Exo editor plugin. The plugin contributes a separate visual editor for each authoring format — project, schema, and scene/level — while the Exo shell owns the workspace, tabs, dirty state, saves, consent, and theme. Generator-enabled GLBs are assets; the scene editor's Generators drawer edits their values, previews the host bake, and caches it under `.tenon/`.
 
 M1 implements the schema editor: a Tenon project hub panel, the **New Schema** command, and a dedicated frame for definitions, composition, fields, enums, events, imports, and validation.
 
@@ -52,7 +52,7 @@ Point a workspace's `exo.json` at `http://localhost:5175/exo-manifest.json` whil
 
 ## Status
 
-M1, M2, and M3 are implemented. The plugin ships a project hub, New Schema and New Scene commands, the schema editor, the project import-map editor with project-wide validation, and the scene/level editor with a three.js viewport, shell-hosted Hierarchy & Assets/Inspector/Inspection panels, entity and scene palettes, asset browser, scene instances, direct-child field and event promotions, slots, attachments, undo/redo, and save/conflict handling. The scene editor includes a runtime event harness: bind host-visible events by name, emit payload-less and typed-payload events, preview a transient rotation reaction, and inspect the in-memory event log without writing bindings or runtime state into the scene. All three document editors share one per-document snapshot history with selection restoration, edit-boundary commits, frame controls, and Exo shell undo/redo intents; dirty follows the saved text. The scene panels follow the active editor through Exo's active-editor context and a plugin-local snapshot/command bridge; the manifest requires Exo 0.14.0+ for companion panels and general workspace file operations. The scene editor also reads `TENON_generator` GLBs, shows a Generators drawer, runs generators through the sandboxed TENON host, caches per-node bakes under the disposable `.tenon/` folder, and previews the result. The design docs remain the source of truth for the later export, lightmap, and runtime-build milestones.
+M1, M2, M3, and the M4 generator runtime are implemented. The plugin ships a project hub, New Schema and New Scene commands, the schema editor, the project import-map editor with project-wide validation, and the scene/level editor with a three.js viewport, shell-hosted Hierarchy & Assets/Inspector/Inspection panels, entity and scene palettes, asset browser, scene instances, direct-child field and event promotions, slots, attachments, undo/redo, and save/conflict handling. The scene editor includes a runtime event harness and a Generators drawer: bind host-visible events by name, emit payload-less and typed-payload events, inspect the in-memory event log, read and validate `TENON_generator` GLBs, edit per-node parameter maps, run generators through the sandboxed TENON host, and cache node bakes under the disposable `.tenon/` folder. All three document editors share one per-document snapshot history with selection restoration, edit-boundary commits, frame controls, and Exo shell undo/redo intents; dirty follows the saved text. The scene panels follow the active editor through Exo's active-editor context and a plugin-local snapshot/command bridge; the manifest requires Exo 0.14.0+ for companion panels and general workspace file operations. The design docs remain the source of truth for the later generator export, lightmap, and runtime-build milestones.
 
 ## Repository layout
 
@@ -74,7 +74,8 @@ tenon/
 ├─ examples/
 │  ├─ m1-workspace/
 │  └─ m2-workspace/
-├─ sdk/                    # vendored @exo/plugin-sdk
+├─ sdk/                    # vendored @exo/plugin-sdk 1.12.0
+├─ vendor/                 # pinned TENON Generator Host SDK
 ├─ plugin/                 # Tenon Exo plugin
 │  ├─ public/exo-manifest.json
 │  ├─ src/controller.ts
@@ -82,7 +83,7 @@ tenon/
 │  ├─ src/project/         # project hub panel
 │  ├─ src/project-editor/  # project.json editor
 │  ├─ src/schema/          # schema editor
-│  ├─ src/scene/           # scene/level editor, viewport, and panel bridge
+│  ├─ src/scene/           # scene/level editor, viewport, panel bridge, generator runtime and cache
 │  ├─ src/scene/panels/    # Hierarchy/Inspector/Inspection view frames
 │  ├─ editors/
 │  │  ├─ project.html

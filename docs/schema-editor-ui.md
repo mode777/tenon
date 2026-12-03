@@ -74,7 +74,8 @@ The plugin contributes one project-level panel, `tenon.project`, titled
 - Primary activity-bar panel.
 - Lists schema bundles under `schemas/`.
 - Hosts the **New Schema** action; disabled in a read-only workspace.
-- Later milestones add scenes, levels, generators, and assets to the same hub.
+- Later milestones add scenes, levels, and assets (including generator-enabled GLBs) to the
+  same hub.
 
 The project hub is not document-scoped. The schema editor keeps its own sidebar,
 inspector, and validation drawer inside its frame; the scene editor's Inspector and
@@ -494,7 +495,8 @@ Not in M1:
 - Scene/level editing, 3D viewport, entity placement.
 - Project import-map editing and the remote bundle browser. Cross-bundle
   composition itself is in M1.
-- Generator editor.
+- Generator assets and their scene values; generator-enabled GLBs are handled by the scene
+  editor, not a separate editor.
 - Runtime events or bindings.
 - Build/bake/playtest.
 - Cross-file refactors or rename propagation.

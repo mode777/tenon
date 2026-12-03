@@ -39,6 +39,7 @@ describe('GeneratorDrawer', () => {
         statuses={{ 'ring:mesh:0': { state: 'ready' } }}
         onSetValues={onSetValues}
         onRetry={vi.fn()}
+        onExport={vi.fn()}
         onClose={vi.fn()}
       />,
     )
@@ -56,6 +57,24 @@ describe('GeneratorDrawer', () => {
     expect(screen.getByLabelText('style')).toBeTruthy()
   })
 
+  it('exports a generated node', async () => {
+    const user = userEvent.setup()
+    const onExport = vi.fn()
+    render(
+      <GeneratorDrawer
+        instances={[instance()]}
+        selection="ring"
+        statuses={{ 'ring:mesh:0': { state: 'ready' } }}
+        onSetValues={vi.fn()}
+        onRetry={vi.fn()}
+        onExport={onExport}
+        onClose={vi.fn()}
+      />,
+    )
+    await user.click(screen.getByRole('button', { name: 'Export GLB' }))
+    expect(onExport).toHaveBeenCalledWith(expect.objectContaining({ key: 'ring:mesh:0' }))
+  })
+
   it('shows errors and retries', async () => {
     const user = userEvent.setup()
     const onRetry = vi.fn()
@@ -66,6 +85,7 @@ describe('GeneratorDrawer', () => {
         statuses={{ 'ring:mesh:0': { state: 'error', error: 'host unavailable' } }}
         onSetValues={vi.fn()}
         onRetry={onRetry}
+        onExport={vi.fn()}
         onClose={vi.fn()}
       />,
     )
@@ -83,6 +103,7 @@ describe('GeneratorDrawer', () => {
         statuses={{}}
         onSetValues={vi.fn()}
         onRetry={vi.fn()}
+        onExport={vi.fn()}
         onClose={vi.fn()}
       />,
     )

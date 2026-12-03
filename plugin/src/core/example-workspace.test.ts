@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { analyzeProject, hashText, parseProjectText, type ProjectScenePackage, type ProjectSchemaPackage } from './project'
 import { builtinBundle, parseSchemaText } from './schema'
 import { expandScene, normalizeScenePath, parseSceneText } from './scene'
+import { parseGeneratorGlb } from './generator'
 
 const root = resolve(import.meta.dirname, '../../../examples/m2-workspace')
 const m1Root = resolve(import.meta.dirname, '../../../examples/m1-workspace')
@@ -42,7 +43,10 @@ describe('M2 example workspace', () => {
   ]
 
   it('validates end to end', () => {
-    const analysis = analyzeProject(manifest, schemas, scenes, builtinBundle(), ['/assets/cube.glb'])
+    const analysis = analyzeProject(manifest, schemas, scenes, builtinBundle(), [
+      '/assets/cube.glb',
+      '/assets/generated-box.glb',
+    ])
     expect(analysis.issues).toEqual([])
     expect(analysis.errors).toBe(0)
     expect(analysis.ready).toBe(true)
@@ -65,7 +69,7 @@ describe('M2 example workspace', () => {
         [normalizeScenePath('/levels/level01.scene.json')]: level,
         [normalizeScenePath('/scenes/train.scene.json')]: train,
       },
-      assets: ['/assets/cube.glb'],
+      assets: ['/assets/cube.glb', '/assets/generated-box.glb'],
     }
     const expanded = expandScene(level, context, '/levels/level01.scene.json')
     expect(expanded.issues).toEqual([])
@@ -102,6 +106,19 @@ describe('M2 example workspace', () => {
       },
     )
     expect(scene.scene.children).toHaveLength(1)
+  })
+
+  it('ships a generator-enabled GLB asset', () => {
+    const glb = readFileSync(resolve(root, 'assets/generated-box.glb'))
+    const bytes = glb.buffer.slice(glb.byteOffset, glb.byteOffset + glb.byteLength)
+    const asset = parseGeneratorGlb(bytes, '/assets/generated-box.glb')
+    expect(asset.issues).toEqual([])
+    expect(asset.nodes).toHaveLength(1)
+    expect(asset.nodes[0]?.name).toBe('box')
+    expect(asset.nodes[0]?.payload.generator.runtime).toMatchObject({
+      name: 'three',
+      version: '0.180.0',
+    })
   })
 
   it('keeps the M1 workspace valid in the project editor', () => {

@@ -114,6 +114,8 @@ export interface GeneratorDrawerProps {
   statuses: Record<string, GeneratorRunStatus>
   onSetValues: (instance: ResolvedGeneratorNode, values: Record<string, GeneratorScalar>) => void
   onRetry: (key: string) => void
+  onExport: (instance: ResolvedGeneratorNode) => void
+  exportingKey?: string | null
   onClose: () => void
 }
 
@@ -123,6 +125,8 @@ export function GeneratorDrawer({
   statuses,
   onSetValues,
   onRetry,
+  onExport,
+  exportingKey,
   onClose,
 }: GeneratorDrawerProps) {
   const selected = selection ? instances.filter((instance) => instance.entityId === selection) : []
@@ -216,6 +220,14 @@ export function GeneratorDrawer({
                   disabled={status?.state === 'running' || status?.state === 'queued'}
                 >
                   Re-bake
+                </button>
+                <button
+                  type="button"
+                  className="button tiny ghost"
+                  onClick={() => onExport(instance)}
+                  disabled={status?.state !== 'ready' || exportingKey === instance.key}
+                >
+                  Export GLB
                 </button>
               </div>
             </article>
