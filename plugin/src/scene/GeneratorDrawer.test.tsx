@@ -19,6 +19,7 @@ function instance(): ResolvedGeneratorNode {
     key: 'ring:mesh:0',
     entityId: 'ring',
     field: 'mesh',
+    scenePath: '/scenes/generator.scene.json',
     assetPath: '/assets/ring.glb',
     asset,
     node: asset.nodes[0]!,

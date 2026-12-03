@@ -57,3 +57,9 @@ m2-workspace/
 - Scene and asset references use workspace-absolute paths (`/scenes/…`, `/assets/…`);
   scene-relative paths (`../assets/…`) are equally valid and resolved against the
   containing scene.
+
+## Disposable generator cache
+
+When this workspace contains generator-enabled GLBs, the Tenon scene editor writes derived
+node bakes under `.tenon/generators/`. The folder is gitignored and safe to delete; deleting it
+only forces the generator to run again on the next scene load.

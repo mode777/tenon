@@ -8,7 +8,7 @@
     "name": "Tenon"
   },
   "engines": {
-    "exo": ">=0.11.0"
+    "exo": ">=0.14.0"
   },
   "runtime": {
     "entry": "plugin.html"
@@ -17,6 +17,7 @@
     "workspace:read",
     "workspace:write",
     "workspace:list",
+    "workspace:files",
     "events:subscribe"
   ],
   "contributes": {

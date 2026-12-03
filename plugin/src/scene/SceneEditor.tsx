@@ -25,6 +25,7 @@ import { sceneValidationContext } from './scene-workspace'
 import { useScenePanelBridge } from './useScenePanelBridge'
 import { resolveSceneGeneratorInstances, type ResolvedGeneratorNode } from './generator-instances'
 import { useGeneratorRuntime, type HostClientFactory } from './generator-runtime'
+import { ExoGeneratorCache } from './generator-cache'
 import { GeneratorDrawer } from './GeneratorDrawer'
 import type { GeneratorScalar } from '../core/generator'
 import {
@@ -145,10 +146,12 @@ export function SceneEditor({
     () => resolveSceneGeneratorInstances(doc, context),
     [context, doc],
   )
+  const generatorCache = useMemo(() => new ExoGeneratorCache(client), [client])
   const generatorRuntime = useGeneratorRuntime({
     instances: generatorInstances,
     hostUrl: generatorHostUrl,
     factory: generatorFactory,
+    ...(generatorCache.available ? { cache: generatorCache } : {}),
   })
   const selectedEntity = selection ? entityById(doc, selection) : undefined
   const generatorStatusList = Object.values(generatorRuntime.statuses)

@@ -1474,3 +1474,13 @@ input[type='checkbox'] {
 .scene-generator-warning {
   color: var(--exo-warning);
 }
+
+.scene-generator-cache {
+  margin: 0;
+  color: var(--exo-muted-fg);
+  font-size: 10px;
+}
+
+.scene-generator-cache.error {
+  color: var(--exo-danger);
+}

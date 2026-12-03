@@ -1,3 +1,4 @@
+import { hashGlb } from '@tenon/output-validator'
 import {
   normalizeScenePath,
   referenceEscapesWorkspace,
@@ -45,7 +46,9 @@ export async function loadGeneratorAssets(
     const path = normalizeScenePath(rawPath)
     try {
       const content = await reader.readFile(path, 'binary')
-      assets[path] = parseGeneratorGlb(content.bytes, path)
+      const parsed = parseGeneratorGlb(content.bytes, path)
+      const hash = await hashGlb(content.bytes).catch(() => undefined)
+      assets[path] = hash === undefined ? parsed : { ...parsed, hash }
     } catch (error) {
       assets[path] = {
         path,

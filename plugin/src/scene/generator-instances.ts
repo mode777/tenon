@@ -22,6 +22,7 @@ export interface ResolvedGeneratorNode {
   key: string
   entityId: string
   field: string
+  scenePath: string
   assetPath: string
   asset: ParsedGeneratorAsset
   node: ParsedGeneratorNode
@@ -69,6 +70,7 @@ export function resolveEntityGeneratorInstances(
         key: `${entity.id}:${field.name}:${node.index}`,
         entityId: entity.id,
         field: field.name,
+        scenePath,
         assetPath,
         asset,
         node,

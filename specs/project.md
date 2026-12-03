@@ -7,12 +7,12 @@
 - **In:** authoring schema bundles, project manifests, reusable scenes and levels, and
   scene composition (instances, promotions, slots); event authoring and an editor-local
   runtime harness for binding and emitting host-visible events; generator-enabled GLB
-  parsing, payload validation, per-entity generator values, host execution, and viewport
-  preview; live validation; one Exo plugin with format-specific frame editors; demo
-  workspaces; static deployment.
+  parsing, payload validation, per-entity generator values, host execution, viewport
+  preview, and a disposable `.tenon` cache; live validation; one Exo plugin with
+  format-specific frame editors; demo workspaces; static deployment.
 - **Out:** engine runtime and engine classes; CLI build, bake, and playtest; runtime event
-  execution; generator caching, export, and runtime bake; lightmaps; 2D views; mesh, UV, or
-  material authoring; cross-file refactors; Exo workspace internals.
+  execution; generator export and runtime bake; lightmaps; 2D views; mesh, UV, or material
+  authoring; cross-file refactors; Exo workspace internals.
 
 ## Users
 
@@ -34,8 +34,9 @@
 - Bind and emit host-visible events in the editor runtime harness, with typed payloads and a
   transient preview, without writing runtime state into the scene. (`../docs/roadmap.md` M3)
 - Read generator-enabled GLBs, validate their `TENON_generator` payloads, store per-entity
-  generator values in the scene, and execute them through the sandboxed host for a viewport
-  preview. (`feature-generators.md`, stages 01–02)
+  generator values in the scene, execute them through the sandboxed host for a viewport
+  preview, and cache the resulting node GLBs under a disposable `.tenon` folder.
+  (`feature-generators.md`, stages 01–03)
 - Keep authoring data engine-agnostic; the plugin edits and validates authoring JSON and
   never writes runtime build output. (`../AGENTS.md` model invariants)
 - Run as one Exo plugin; the shell owns workspace, tabs, dirty state, saves, consent, and
@@ -81,6 +82,8 @@
 - **Generator host:** the sandboxed TENON iframe runtime that executes a generator source and
   returns a validated GLB. The live GitHub Pages demo host is the default; a production host
   needs a dedicated origin.
+- **Generator cache:** the disposable `.tenon/generators/` files that hold successful per-node
+  bakes. The cache is derived from scene values and the GLB; deleting it only forces a re-bake.
 - **Runtime build:** engine-specific output produced outside the plugin by the Tenon
   CLI/CI. It is not authored or written by this repository's plugin.
 - **Runtime harness:** the scene editor's in-memory debug surface for binding host-visible
@@ -102,12 +105,13 @@ results without changing authoring data. The project, schema, and scene editors 
 per-document snapshot history with selection restoration and Exo shell undo/redo intents;
 frame controls and shortcuts remain the fallback for older shells.
 
-The generator runtime is implemented through viewport preview: referenced generator-enabled
-GLBs are parsed and validated, the scene stores per-entity/per-`assetRef`/per-node values, the
-scene frame executes nodes through the live TENON host sandbox, and the Generators drawer
-edits parameters and re-bakes. Automatic caching, export, build, and runtime bake remain
-planned. M5 (lightmaps) and M6 (1.0 evaluation) remain design-only. Do not describe their
-behavior as current.
+The generator runtime is implemented through viewport preview and a disposable `.tenon`
+cache: referenced generator-enabled GLBs are parsed and validated, the scene stores
+per-entity/per-`assetRef`/per-node values, the scene frame executes nodes through the live
+TENON host sandbox, the Generators drawer edits parameters and re-bakes, and successful node
+GLBs are cached and reloaded before the host. Export, build, and runtime bake remain planned.
+M5 (lightmaps) and M6 (1.0 evaluation) remain design-only. Do not describe their behavior as
+current.
 
 ## Evidence
 
@@ -119,8 +123,8 @@ behavior as current.
 - `../examples/m1-workspace/` and `../examples/m2-workspace/` — runnable demos.
 - `feature-generators.md` — generator-enabled GLB requirements.
 - `../plugin/src/core/generator.ts` and `generator-assets.ts` — parser and asset loading.
-- `../plugin/src/scene/generator-runtime.ts` and `generator-preview.ts` — host execution and
-  preview.
+- `../plugin/src/scene/generator-runtime.ts`, `generator-cache.ts`, and `generator-preview.ts`
+  — host execution, cache, and preview.
 - `../vendor/VENDORED.md` — pinned TENON host SDK.
-- `changes/change-generator-runtime/01-generator-glb-model.md` and `02-host-preview.md` —
-  implemented stages.
+- `changes/change-generator-runtime/01-generator-glb-model.md`,
+  `02-host-preview.md`, and `03-tenon-cache.md` — implemented stages.

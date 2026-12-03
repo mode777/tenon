@@ -5,16 +5,16 @@
 - **Language/runtime:** TypeScript 5.9, browser ES modules, Node.js 22 in CI.
 - **UI:** React 19 with `react-dom`, Vite 8, Vitest 5, jsdom, and Testing Library.
 - **3D:** three.js 0.187 with `@react-three/fiber` 9 and `@react-three/drei` 10.
-- **Plugin SDK:** vendored `@exo/plugin-sdk` 1.11.0 in `../sdk/`; the plugin depends on the
+- **Plugin SDK:** vendored `@exo/plugin-sdk` 1.12.0 in `../sdk/`; the plugin depends on the
   exact same version. The SDK is copied from upstream and must stay unmodified.
 - **Generator host SDK:** vendored `@tenon/sdk`, `@tenon/protocol`, and
   `@tenon/output-validator` 0.0.0 in `../vendor/` at TENON host commit `35e2321`. The live host
   entry defaults to `https://mode777.github.io/tenon-generator-host/v1/embed.html`.
 - **Generator runtime:** pinned three.js `0.180.0` and ABI `tenon-generator-v1` in the host;
   returned GLBs are rendered by the plugin's three.js `0.187`.
-- **Host:** Exo editor shell. The plugin manifest declares `engines.exo: ">=0.11.0"`. Shell
-  menu and palette Undo/Redo require Exo 0.13.0+; frame controls and shortcuts remain the
-  fallback.
+- **Host:** Exo editor shell. The plugin manifest declares `engines.exo: ">=0.14.0"` for
+  general workspace file operations and companion panels. Shell menu and palette Undo/Redo
+  require Exo 0.13.0+; frame controls and shortcuts remain the fallback.
 - **Data:** JSON authoring documents; no database. Workspace reads, listings, file creation,
   and saves go through the Exo SDK and shell.
 - **Hosting:** static GitHub Pages from `../plugin/dist`, deployed by
@@ -25,7 +25,7 @@
 
 - **Install:** `npm install`
 - **Dev server:** `npm run dev` — Vite on `http://localhost:5175`
-- **Test all:** `npm test` — runs the plugin Vitest suite (25 files, 194 tests at the time
+- **Test all:** `npm test` — runs the plugin Vitest suite (26 files, 202 tests at the time
   of this baseline)
 - **Test one:** from `plugin/`, `npx vitest run <test-file>`
 - **Typecheck:** `npm run typecheck` — `tsc --noEmit`

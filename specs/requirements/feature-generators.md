@@ -105,11 +105,13 @@ are later stages.
   Evidence: `plugin/src/scene/GeneratorDrawer.tsx`, `plugin/src/scene/SceneEditor.tsx`,
   `plugin/src/scene/GeneratorDrawer.test.tsx`, `plugin/src/scene/SceneEditor.test.tsx`.
 
-- `GEN-HOST-AUTORUN` — Generator nodes run on scene open.
-  When a scene opens and a generator node has no current preview, the system shall queue its
-  run without a consent prompt and expose queued/running/ready/error status.
-  Why: scene values are authoritative and the sandbox is the execution boundary.
-  Fit: opening a scene with a generator node runs it and displays `ready`.
+- `GEN-HOST-AUTORUN` — Generator nodes run on scene open, cache first.
+  When a scene opens and a generator node has no current preview, the system shall load a
+  matching `.tenon` cache entry first and otherwise queue a host run without a consent prompt,
+  exposing queued/running/ready/error status.
+  Why: scene values are authoritative, the sandbox is the execution boundary, and reloads
+  should not repeat work.
+  Fit: a cache hit shows the preview without a host session; a miss runs and caches.
   Evidence: `plugin/src/scene/generator-runtime.ts` (`useGeneratorRuntime`),
   `plugin/src/scene/GeneratorDrawer.tsx`, delegated Exo-shell check.
 
@@ -138,6 +140,57 @@ are later stages.
   Evidence: `plugin/src/scene/generator-runtime.ts` (`dispose`),
   `plugin/src/scene/generator-runtime.test.ts`.
 
+- `GEN-CACHE-KEY` — Cache identity is content-addressed.
+  The system shall derive a cache key from the parsed asset hash, generator node identity,
+  full scene values, generator source hash and runtime, and shall use a filename containing a
+  short hash of that key.
+  Why: a stale cache must never be loaded after a source or value change.
+  Fit: changing a value or replacing the GLB produces a different cache path.
+  Evidence: `plugin/src/scene/generator-cache.ts` (`generatorCacheKey`,
+  `generatorCachePath`), `plugin/src/scene/generator-cache.test.ts`.
+
+- `GEN-CACHE-READ` — Cache hits avoid the host.
+  When a matching cache entry exists, the system shall read and preview it instead of creating
+  a host session or running the generator.
+  Why: reloads should not repeat work or depend on the network.
+  Fit: a second scene open with an unchanged node does not call the host and shows the cached
+  preview.
+  Evidence: `plugin/src/scene/generator-runtime.ts` (`useGeneratorRuntime`),
+  `plugin/src/scene/generator-runtime.test.ts`.
+
+- `GEN-CACHE-WRITE` — Successful bakes are cached automatically.
+  When a host run succeeds and cache writes are available, the system shall write the returned
+  GLB under `.tenon/generators/<scene>/...` without a Save As dialog.
+  Why: the cache is derived workspace data.
+  Fit: after a first run the expected `.tenon` GLB exists and a reload uses it.
+  Evidence: `plugin/src/scene/generator-cache.ts` (`ExoGeneratorCache.write`),
+  `plugin/src/scene/generator-runtime.ts`, delegated Exo-shell check.
+
+- `GEN-CACHE-PRUNE` — Stale scene entries are removable.
+  The system shall prune cache files for the open scene that are not referenced by the current
+  node keys when safe to do so, and shall surface `too-large`/`quota-exceeded` failures without
+  blocking the preview.
+  Why: Exo gives each plugin a 64 MiB session budget and old variants are disposable.
+  Fit: old value variants disappear; a quota failure still leaves a working preview.
+  Evidence: `plugin/src/scene/generator-cache.ts` (`prune`),
+  `plugin/src/scene/generator-cache.test.ts`.
+
+- `GEN-CACHE-DEGRADE` — Cache is optional.
+  If the shell lacks `workspace:files`, the workspace is read-only, or cache storage fails, the
+  system shall continue to run and preview generators without writing a cache.
+  Why: older shells and read-only workspaces must still work.
+  Fit: a read-only workspace shows a working preview and a cache-unavailable notice.
+  Evidence: `plugin/src/scene/generator-cache.ts` (`available`),
+  `plugin/src/scene/generator-runtime.ts`, `plugin/src/scene/generator-runtime.test.ts`.
+
+- `GEN-CACHE-DISPOSABLE` — The cache is never authoring data.
+  The system shall treat `.tenon/` as disposable, exclude it from Save and validation, and
+  document that deleting it only forces regeneration.
+  Why: scene values remain the source of truth.
+  Fit: deleting `.tenon` and reopening regenerates the preview; scene JSON is unchanged.
+  Evidence: `plugin/src/scene/generator-cache.ts`, `../.gitignore`,
+  `examples/m2-workspace/README.md`.
+
 ## Sources
 
 - `plugin/src/core/generator.ts`
@@ -147,9 +200,11 @@ are later stages.
 - `plugin/src/scene/SceneEditor.tsx`
 - `plugin/src/scene/GeneratorDrawer.tsx`
 - `plugin/src/scene/generator-runtime.ts`
+- `plugin/src/scene/generator-cache.ts`
 - `plugin/src/scene/generator-preview.ts`
 - `plugin/src/project-editor/ProjectEditor.tsx`
 - `plugin/src/core/generator.fixtures.ts`
 - `vendor/tenon-sdk/`
 - `changes/change-generator-runtime/01-generator-glb-model.md`
 - `changes/change-generator-runtime/02-host-preview.md`
+- `changes/change-generator-runtime/03-tenon-cache.md`

@@ -16,6 +16,7 @@ interface ManifestEditor {
 interface Manifest {
   version: string
   engines: { exo: string }
+  permissions: string[]
   contributes: {
     panels: ManifestPanel[]
     fileEditors: ManifestEditor[]
@@ -32,7 +33,8 @@ describe('Tenon manifest', () => {
   it('declares the hierarchy primary panel and binds it to scene/level editors', () => {
     const value = manifest()
     expect(value.version).toBe('0.6.0')
-    expect(value.engines.exo).toBe('>=0.11.0')
+    expect(value.engines.exo).toBe('>=0.14.0')
+    expect(value.permissions).toContain('workspace:files')
 
     const hierarchy = value.contributes.panels.find(
       (panel) => panel.id === 'tenon.scene.hierarchy',

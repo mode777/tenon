@@ -3,5 +3,6 @@ dist/
 build/
 !vendor/**/dist/
 !vendor/**/dist/**
+.tenon/
 .DS_Store
 *.log

@@ -4,7 +4,9 @@ import { TenonHostClient, TenonError } from '@tenon/sdk'
 import { validateGlb } from '@tenon/output-validator'
 import type { GeneratorDescriptor, ValuePair } from '@tenon/protocol'
 import type { GeneratorPayload, GeneratorScalar } from '../core/generator'
+import { sha256Hex } from '../core/hash'
 import type { ResolvedGeneratorNode } from './generator-instances'
+import type { GeneratorCache } from './generator-cache'
 import { loadGeneratorPreview, type GeneratorPreview } from './generator-preview'
 
 export const DEFAULT_GENERATOR_HOST_URL =
@@ -16,6 +18,8 @@ export interface GeneratorRunStatus {
   state: GeneratorRunState
   error?: string
   warnings?: string[]
+  cache?: 'hit' | 'written' | 'unavailable' | 'error'
+  cacheWarning?: string
 }
 
 export interface GeneratorRunResult {
@@ -66,16 +70,21 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function errorMessage(error: unknown): string {
   if (error instanceof TenonError) return `${error.code}: ${error.message}`
   if (error instanceof GeneratorRuntimeError) return `${error.code}: ${error.message}`
+  if (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    'message' in error
+  ) {
+    return `${String((error as { code: unknown }).code)}: ${String(
+      (error as { message: unknown }).message,
+    )}`
+  }
   if (error instanceof Error) return error.message
   return String(error)
 }
 
-export async function sha256Hex(text: string): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
-  return [...new Uint8Array(digest)]
-    .map((byte) => byte.toString(16).padStart(2, '0'))
-    .join('')
-}
+export { sha256Hex }
 
 export interface ResolvedGeneratorSource {
   text: string
@@ -292,6 +301,7 @@ export interface GeneratorRuntimeOptions {
   instances: ResolvedGeneratorNode[]
   hostUrl?: string
   factory?: HostClientFactory
+  cache?: GeneratorCache
 }
 
 export interface GeneratorRuntime {
@@ -353,20 +363,58 @@ export function useGeneratorRuntime(options: GeneratorRuntimeOptions): Generator
     void (async () => {
       for (const node of pending) {
         if (cancelled) break
+        const cache = options.cache
         const signature = signatureOf(node)
         runningRef.current.add(node.key)
         setStatuses((prev) => ({ ...prev, [node.key]: { state: 'running' } }))
         try {
+          let cached: ArrayBuffer | null = null
+          if (cache) {
+            try {
+              cached = await cache.read(node)
+            } catch {
+              cached = null
+            }
+          }
+          if (cached) {
+            try {
+              const object = await loadGeneratorPreview(cached)
+              if (cancelled) break
+              setPreviews((prev) => withPreview(prev, node, object))
+              signaturesRef.current.set(node.key, signature)
+              setStatuses((prev) => ({
+                ...prev,
+                [node.key]: { state: 'ready', cache: 'hit' },
+              }))
+              continue
+            } catch {
+              await cache?.remove(node).catch(() => undefined)
+            }
+          }
+
           const result = await runner.run(node)
           const object = await loadGeneratorPreview(result.glb)
           if (cancelled) break
           setPreviews((prev) => withPreview(prev, node, object))
           signaturesRef.current.set(node.key, signature)
+          let cacheState: GeneratorRunStatus['cache'] = 'unavailable'
+          let cacheWarning: string | undefined
+          if (cache) {
+            try {
+              await cache.write(node, result.glb)
+              cacheState = 'written'
+            } catch (error) {
+              cacheState = 'error'
+              cacheWarning = errorMessage(error)
+            }
+          }
           setStatuses((prev) => ({
             ...prev,
             [node.key]: {
               state: 'ready',
               ...(result.warnings.length > 0 ? { warnings: result.warnings } : {}),
+              ...(cacheState === undefined ? {} : { cache: cacheState }),
+              ...(cacheWarning === undefined ? {} : { cacheWarning }),
             },
           }))
         } catch (error) {
@@ -386,7 +434,14 @@ export function useGeneratorRuntime(options: GeneratorRuntimeOptions): Generator
     return () => {
       cancelled = true
     }
-  }, [instanceSignature, retryTick, options.hostUrl, options.factory])
+  }, [instanceSignature, retryTick, options.hostUrl, options.factory, options.cache])
+
+  useEffect(() => {
+    const cache = options.cache
+    const scenePath = options.instances[0]?.scenePath
+    if (!cache || !scenePath) return
+    void cache.prune(scenePath, options.instances).catch(() => undefined)
+  }, [instanceSignature, options.cache])
 
   return {
     previews,

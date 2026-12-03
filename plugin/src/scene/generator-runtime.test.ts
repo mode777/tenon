@@ -8,6 +8,7 @@ import { parseGeneratorGlb } from '../core/generator'
 import { makeGeneratorGlb, sampleGeneratorPayload } from '../core/generator.fixtures'
 import type { SceneDocument, SceneValidationContext } from '../core/scene'
 import { resolveSceneGeneratorInstances } from './generator-instances'
+import type { GeneratorCache } from './generator-cache'
 import {
   GeneratorHostRunner,
   GeneratorRuntimeError,
@@ -57,7 +58,10 @@ function context(): SceneValidationContext {
 }
 
 function instances() {
-  return resolveSceneGeneratorInstances(scene(), context())
+  const doc = scene()
+  const ctx = context()
+  ctx.scenes['/scenes/generator.scene.json'] = doc
+  return resolveSceneGeneratorInstances(doc, ctx)
 }
 
 function fakeFactory(onRun?: (values: ValuePair[]) => void) {
@@ -83,6 +87,33 @@ function fakeFactory(onRun?: (values: ValuePair[]) => void) {
   }
   const factory: HostClientFactory = { create: () => client }
   return { factory, client, sessions, descriptors }
+}
+
+
+function fakeCache(initial?: ArrayBuffer) {
+  let stored = initial ?? null
+  const reads = vi.fn()
+  const writes = vi.fn()
+  const removes = vi.fn()
+  const prunes = vi.fn()
+  const cache: GeneratorCache = {
+    read: async () => {
+      reads()
+      return stored
+    },
+    write: async (node, glb) => {
+      writes(node, glb)
+      stored = glb
+    },
+    remove: async (node) => {
+      removes(node)
+      stored = null
+    },
+    prune: async (scenePath, nodes) => {
+      prunes(scenePath, nodes)
+    },
+  }
+  return { cache, reads, writes, removes, prunes }
 }
 
 describe('generator host runtime', () => {
@@ -181,6 +212,61 @@ describe('generator host runtime', () => {
     )
     expect(result.current.statuses['ring:mesh:0']?.error).toContain('host unavailable')
     expect(result.current.previews.ring).toBeUndefined()
+  })
+
+
+  it('loads a cache hit without creating a host session', async () => {
+    const factory: HostClientFactory = {
+      create: () => ({
+        createSession: async () => {
+          throw new Error('host should not run')
+        },
+        dispose: async () => undefined,
+      }),
+    }
+    const { cache, reads, writes, prunes } = fakeCache(makeGeneratorGlb([]))
+    const { result } = renderHook(() =>
+      useGeneratorRuntime({ instances: instances(), factory, cache }),
+    )
+    await waitFor(() =>
+      expect(result.current.statuses['ring:mesh:0']?.state).toBe('ready'),
+    )
+    expect(result.current.statuses['ring:mesh:0']?.cache).toBe('hit')
+    expect(result.current.previews.ring).toHaveLength(1)
+    expect(reads).toHaveBeenCalled()
+    expect(writes).not.toHaveBeenCalled()
+    expect(prunes).toHaveBeenCalled()
+  })
+
+  it('writes a cache entry after a host run and reports it', async () => {
+    const { factory } = fakeFactory()
+    const { cache, writes } = fakeCache()
+    const { result } = renderHook(() =>
+      useGeneratorRuntime({ instances: instances(), factory, cache }),
+    )
+    await waitFor(() =>
+      expect(result.current.statuses['ring:mesh:0']?.state).toBe('ready'),
+    )
+    expect(result.current.statuses['ring:mesh:0']?.cache).toBe('written')
+    expect(writes).toHaveBeenCalled()
+  })
+
+  it('keeps the preview when a cache write fails', async () => {
+    const { factory } = fakeFactory()
+    const { cache, writes } = fakeCache()
+    cache.write = async () => {
+      throw { code: 'quota-exceeded', message: 'cache full' }
+    }
+    writes.mockClear()
+    const { result } = renderHook(() =>
+      useGeneratorRuntime({ instances: instances(), factory, cache }),
+    )
+    await waitFor(() =>
+      expect(result.current.statuses['ring:mesh:0']?.state).toBe('ready'),
+    )
+    expect(result.current.statuses['ring:mesh:0']?.cache).toBe('error')
+    expect(result.current.statuses['ring:mesh:0']?.cacheWarning).toContain('quota-exceeded')
+    expect(result.current.previews.ring).toHaveLength(1)
   })
 
   it('disposes the client when the editor unmounts', async () => {

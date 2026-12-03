@@ -171,6 +171,18 @@ export function GeneratorDrawer({
                   Using the GLB defaults. Editing a value stores the full map in the scene.
                 </p>
               )}
+              {status?.cache && status.cache !== 'unavailable' && (
+                <p className={`scene-generator-cache ${status.cache}`}>
+                  {status.cache === 'hit'
+                    ? 'Loaded from .tenon cache.'
+                    : status.cache === 'written'
+                      ? 'Saved to .tenon cache.'
+                      : 'Cache write failed; preview is still current.'}
+                </p>
+              )}
+              {status?.cacheWarning && (
+                <p className="scene-generator-warning">{status.cacheWarning}</p>
+              )}
               {errors.length > 0 && (
                 <ul className="scene-generator-issues">
                   {errors.map((issue, index) => (

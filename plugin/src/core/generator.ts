@@ -63,6 +63,8 @@ export interface ParsedGeneratorNode {
 
 export interface ParsedGeneratorAsset {
   path: string
+  /** SHA-256 of the GLB bytes, when the loader could hash them. */
+  hash?: string
   nodes: ParsedGeneratorNode[]
   issues: ValidationIssue[]
 }

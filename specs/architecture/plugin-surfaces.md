@@ -80,10 +80,12 @@ Purpose: the Exo-facing registration, format frames, shell panels, and scene pan
   renders the snapshot issues instead of re-reading assets.
   (`plugin/src/core/generator-assets.ts`, `plugin/src/scene/SceneEditor.tsx`,
   `plugin/src/project-editor/ProjectEditor.tsx`, `feature-generators.md`)
-- **Generator runtime.** The scene frame owns the host client, sessions, run queue, and preview
-  objects. A `Generators` toolbar drawer shows descriptor controls and status for the selected
-  entity. Auto-run and value changes use the vendored host SDK; the returned GLB is attached
-  under the matching generator node in the viewport. (`plugin/src/scene/generator-runtime.ts`,
+- **Generator runtime.** The scene frame owns the host client, sessions, run queue, cache, and
+  preview objects. A `Generators` toolbar drawer shows descriptor controls and status for the
+  selected entity. Auto-run and value changes read a content-addressed `.tenon` entry first;
+  on a miss they use the vendored host SDK and write the cache. The returned GLB is attached
+  under the matching generator node in the viewport. Cache failures degrade to host-only
+  preview. (`plugin/src/scene/generator-runtime.ts`, `generator-cache.ts`,
   `plugin/src/scene/GeneratorDrawer.tsx`, `plugin/src/scene/Viewport.tsx`)
 - **At-most-once local events.** Panels request a fresh snapshot on mount and when the active
   editor changes; they never assume every intermediate snapshot arrived. A panel shows an
@@ -99,7 +101,7 @@ Purpose: the Exo-facing registration, format frames, shell panels, and scene pan
 
 ## Dependencies
 
-- **Uses:** Exo plugin SDK 1.11.0, vendored `@tenon/sdk` 0.0.0 (host commit `35e2321`),
+- **Uses:** Exo plugin SDK 1.12.0, vendored `@tenon/sdk` 0.0.0 (host commit `35e2321`),
   browser DOM, React, three.js/R3F for the scene viewport, and the core model.
 - **Used by:** the Exo shell; no other Tenon module.
 
