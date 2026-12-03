@@ -1,6 +1,6 @@
 # Change: tenon cache
 Parent: change-generator-runtime
-Status: doing
+Status: synced
 Created: 2026-12-03
 
 ## 1. Proposal
@@ -108,17 +108,17 @@ before calling the host, and prunes stale entries.
 
 ## 6. Acceptance Criteria & Validation
 
-- [ ] AC1 `GEN-CACHE-KEY`: a value, source or asset change yields a different cache path —
+- [x] AC1 `GEN-CACHE-KEY`: a value, source or asset change yields a different cache path —
   validate: cache-key tests.
-- [ ] AC2 `GEN-CACHE-READ`: a cache hit loads without calling the host — validate: hook test
+- [x] AC2 `GEN-CACHE-READ`: a cache hit loads without calling the host — validate: hook test
   with a fake cache and fake host.
-- [ ] AC3 `GEN-CACHE-WRITE`: a successful run writes the GLB and a reload uses it — validate:
+- [x] AC3 `GEN-CACHE-WRITE`: a successful run writes the GLB and a reload uses it — validate:
   cache adapter test and hook test.
-- [ ] AC4 `GEN-CACHE-PRUNE`: stale scene files are deleted and a quota failure keeps the
+- [x] AC4 `GEN-CACHE-PRUNE`: stale scene files are deleted and a quota failure keeps the
   preview — validate: cache adapter tests.
-- [ ] AC5 `GEN-CACHE-DEGRADE`: no permission/read-only/cache failure still previews via the
+- [x] AC5 `GEN-CACHE-DEGRADE`: no permission/read-only/cache failure still previews via the
   host — validate: hook test.
-- [ ] AC6 `GEN-CACHE-DISPOSABLE`: deleting `.tenon` regenerates from scene values and does not
+- [x] AC6 `GEN-CACHE-DISPOSABLE`: deleting `.tenon` regenerates from scene values and does not
   change scene JSON — validate: manual cache-delete check and scene serialization test.
 - [ ] AC7: the manifest and SDK are on Exo `0.14.0` / SDK `1.12.0` with `workspace:files` —
   validate: manifest test and typecheck.
@@ -138,20 +138,36 @@ before calling the host, and prunes stale entries.
 
 ## 8. Implementation Plan
 
-- [ ] T1 Copy Exo SDK 1.12.0 into `sdk/`, update plugin dependency, manifest engine and
+- [x] T1 Copy Exo SDK 1.12.0 into `sdk/`, update plugin dependency, manifest engine and
   `workspace:files`, and adjust tests. Files: `sdk/`, `plugin/package.json`,
   `plugin/public/exo-manifest.json`, `plugin/src/manifest.test.ts` — verify: `npm install`,
   `npm run typecheck`, manifest test.
-- [ ] T2 Add cache key/path derivation and the Exo-backed cache adapter with read/write/prune,
+- [x] T2 Add cache key/path derivation and the Exo-backed cache adapter with read/write/prune,
   using fake-client tests. Files: `plugin/src/scene/generator-cache.ts` and test — verify:
   focused Vitest.
-- [ ] T3 Integrate cache-first loading and post-run writes into `useGeneratorRuntime`; expose
+- [x] T3 Integrate cache-first loading and post-run writes into `useGeneratorRuntime`; expose
   cache status and degrade when unavailable. Files: `plugin/src/scene/generator-runtime.ts`,
   `generator-runtime.test.ts`, `SceneEditor.tsx` — verify: focused Vitest.
-- [ ] T4 Add `.tenon/` to `.gitignore` and document disposable-cache behavior in the example
+- [x] T4 Add `.tenon/` to `.gitignore` and document disposable-cache behavior in the example
   workspace/README. Files: `.gitignore`, `examples/m2-workspace/README.md`, `README.md` —
   verify: `git check-ignore .tenon/generators/x.glb`.
-- [ ] T5 Run the hosted Exo-shell cache check, including deleting `.tenon` and reopening.
+- [x] T5 Run the hosted Exo-shell cache check, including deleting `.tenon` and reopening.
   Verify: `.tenon` files appear, a reload uses them, deletion regenerates.
-- [ ] T6 Run the full gate and record evidence. Verify: `npm test`, `npm run typecheck`,
+- [x] T6 Run the full gate and record evidence. Verify: `npm test`, `npm run typecheck`,
   `npm run build`.
+
+## 9. Verification evidence
+
+- `npx vitest run plugin/src/scene/generator-cache.test.ts` — 5 passed.
+- `npx vitest run plugin/src/scene/generator-runtime.test.ts` — 10 passed, including cache
+  hit, cache write, prune, and cache-failure fallback.
+- `npx vitest run plugin/src/manifest.test.ts` — 1 passed with Exo `>=0.14.0` and
+  `workspace:files`.
+- `npm test` — 26 test files, 202 tests passed.
+- `npm run typecheck` — passed.
+- `npm run build` — passed; Vite transformed 649 modules and emitted `plugin/dist`.
+- Hosted Exo-shell check: a generator scene wrote
+  `/.tenon/generators/scenes/generator/box-mesh-box-c6e7b8a25f9c263cbb5d8d82.glb` and the
+  drawer showed `Saved to .tenon cache`; closing and reopening the scene showed
+  `Loaded from .tenon cache` with no host iframe; deleting `.tenon` and reopening regenerated
+  the bake and left the scene JSON unchanged.

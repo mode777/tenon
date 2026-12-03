@@ -69,9 +69,9 @@ a special cache API. The CLI/runtime bake is a separate follow-up change.
   and validation, and add a fixture GLB — depends on: none. Synced.
 - [x] `02-host-preview`: integrate the iframe host, parameter UI, auto-run queue, and
   multi-node viewport preview — depends on: `01-generator-glb-model`. Synced.
-- [ ] `03-tenon-cache`: upgrade Exo SDK/manifest to `workspace:files`, implement automatic
+- [x] `03-tenon-cache`: upgrade Exo SDK/manifest to `workspace:files`, implement automatic
   `.tenon` cache read/write/prune, and load cache before the source bake — depends on:
-  `02-host-preview`.
+  `02-host-preview`. Synced.
 - [ ] `04-export-example-docs`: non-parametric node export, generator-enabled example scene,
   and replacement of the old generator docs/spec deltas — depends on: `03-tenon-cache`.
 

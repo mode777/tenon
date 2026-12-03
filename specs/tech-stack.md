@@ -19,7 +19,8 @@
   and saves go through the Exo SDK and shell.
 - **Hosting:** static GitHub Pages from `../plugin/dist`, deployed by
   `../.github/workflows/deploy.yml` on every push to `main`.
-- **Package manager:** npm workspaces for `sdk` and `plugin`.
+- **Package manager:** npm workspaces for `sdk`, `plugin`, and the vendored TENON host
+  packages under `vendor/`.
 
 ## Commands
 
