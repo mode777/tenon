@@ -66,6 +66,11 @@ Purpose: the Exo-facing registration, format frames, shell panels, and scene pan
   intents for undo/redo/save/mode/refresh, so undo, dirty state, conflict handling, and Save
   stay in the editor. (`plugin/src/scene/useScenePanelBridge.ts`,
   `plugin/src/scene/panels/useScenePanel.ts`)
+- **Runtime harness.** The scene/level frame owns the event harness drawer, in-memory
+  bindings, event log, and transient transform overrides. It lists the document's public
+  events and, in level mode, scene-instance public surfaces. The viewport applies overrides
+  only while rendering. Nothing enters the document, history, or save path.
+  (`plugin/src/scene/runtime-harness.ts`, `plugin/src/scene/RuntimeHarness.tsx`, TD-33)
 - **At-most-once local events.** Panels request a fresh snapshot on mount and when the active
   editor changes; they never assume every intermediate snapshot arrived. A panel shows an
   empty state when no Tenon scene/level editor is active. (TD-31)

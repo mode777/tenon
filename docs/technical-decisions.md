@@ -1016,3 +1016,22 @@ sends id-less `shell/undo` and `shell/redo` intents to the active writable edito
   clean without a write.
 - The vendored SDK is `@exo/plugin-sdk` 1.11.0. The manifest keeps `engines.exo: ">=0.11.0"`
   because the intents are additive; shell menu/palette undo requires Exo 0.13.0+.
+
+## TD-33 — Editor event harness
+
+The editor includes an in-frame runtime harness that proves the event contract before the
+engine runtime exists. It is a debug tool, not the runtime build.
+
+- The harness lists events a host can bind in the open document: the root and promoted
+  events of the document and, in level mode, each scene instance's public surface.
+  Internal entities are not listed.
+- Bindings are editor-local state. They are never written into a scene document, are not
+  restored from disk, and do not enter history. TD-09 keeps event binding with the
+  host/engine; TD-19 keeps behavior authoring out of Tenon.
+- Emitting validates the payload against the event declaration, including typed payload
+  fields and enum values, and appends an entry to an in-memory event log.
+- A bound reaction is a debug action. The initial actions are a log message and a transient
+  transform rotation. The rotation is a render-only overlay: it does not edit the entity,
+  does not dirty the document, and is cleared by reset, reload, or an authoring edit.
+- The harness is not the engine. It does not run engine classes, propagate events, animate,
+  bake, or produce build output. The runtime keeps the event contract in TD-09.

@@ -5,8 +5,9 @@
 ## Scope
 
 - **In:** authoring schema bundles, project manifests, reusable scenes and levels, and
-  scene composition (instances, promotions, slots); live validation; one Exo plugin with
-  format-specific frame editors; demo workspaces; static deployment.
+  scene composition (instances, promotions, slots); event authoring and an editor-local
+  runtime harness for binding and emitting host-visible events; live validation; one Exo
+  plugin with format-specific frame editors; demo workspaces; static deployment.
 - **Out:** engine runtime and engine classes; CLI build, bake, and playtest; runtime event
   execution; generators; lightmaps; 2D views; mesh, UV, or material authoring; cross-file
   refactors; Exo workspace internals.
@@ -28,17 +29,19 @@
   (`../docs/roadmap.md` M2)
 - Author scenes and levels with a 3D viewport, entity placement, transforms, hierarchy,
   assets, scene instances, promotions, and slots. (`../docs/roadmap.md` M2)
+- Bind and emit host-visible events in the editor runtime harness, with typed payloads and a
+  transient preview, without writing runtime state into the scene. (`../docs/roadmap.md` M3)
 - Keep authoring data engine-agnostic; the plugin edits and validates authoring JSON and
   never writes runtime build output. (`../AGENTS.md` model invariants)
 - Run as one Exo plugin; the shell owns workspace, tabs, dirty state, saves, consent, and
   theme. (`../AGENTS.md` editor host invariants)
 - Keep format editors generic so adding a definition does not require editor code.
-- Demonstrate M1/M2 end to end in the example workspaces. (`../examples/`)
+- Demonstrate M1–M3 end to end in the example workspaces. (`../examples/`)
 
 ## Non-goals
 
-- Runtime event execution, generators, lightmap baking, runtime build, and playtest; these
-  are design-only M3–M6. (`../docs/roadmap.md`)
+- Engine runtime event execution, generators, lightmap baking, runtime build, and playtest;
+  the engine runtime and M4–M6 remain design-only. (`../docs/roadmap.md`)
 - A general-purpose 3D modeling tool; Tenon does not author meshes, UVs, or materials.
 - Authoring engine behavior or engine classes; behavior lives in the engine.
 - Editing `exo.json` or `.exo/**`, or managing multiple projects in one workspace.
@@ -64,27 +67,33 @@
   schema, and scene/level; the generator editor is planned.
 - **Runtime build:** engine-specific output produced outside the plugin by the Tenon
   CLI/CI. It is not authored or written by this repository's plugin.
+- **Runtime harness:** the scene editor's in-memory debug surface for binding host-visible
+  events by name, emitting payloads, previewing reactions, and inspecting a log. It is not
+  the engine runtime and never writes authoring data.
 - **`basic3d`:** builtin, immutable, read-only schema shipped with both the plugin and the
   engine.
 
 ## Current status
 
-M1 and M2 are implemented. The plugin ships the project hub, New Schema and New Scene
+M1, M2, and M3 are implemented. The plugin ships the project hub, New Schema and New Scene
 commands, the schema editor, the project import-map editor with project-wide validation, and
 the scene/level editor with the three.js viewport, shell Hierarchy & Assets/Inspector/
-Inspection panels, entity and scene palettes, asset placement, scene instances, promotions,
-slots, attachments, undo/redo, and save/conflict handling. The project, schema, and scene
-editors share one per-document snapshot history with selection restoration and Exo shell
-undo/redo intents; frame controls and shortcuts remain the fallback for older shells.
+Inspection panels, entity and scene palettes, asset placement, scene instances, field and
+event promotions, slots, attachments, undo/redo, and save/conflict handling. The scene
+editor includes a runtime event harness that binds host-visible events by name, emits
+payload-less and typed-payload events, previews a transient rotation reaction, and logs the
+results without changing authoring data. The project, schema, and scene editors share one
+per-document snapshot history with selection restoration and Exo shell undo/redo intents;
+frame controls and shortcuts remain the fallback for older shells.
 
-M3 (events), M4 (generators and bake), M5 (lightmaps), and M6 (1.0 evaluation) remain
-design-only. Do not describe their behavior as current.
+M4 (generators and bake), M5 (lightmaps), and M6 (1.0 evaluation) remain design-only. Do not
+describe their behavior as current.
 
 ## Evidence
 
 - `../README.md` — implemented scope and status.
 - `../docs/editor-concept.md` — core model and authoring workflow.
-- `../docs/roadmap.md` — milestone definitions and M1/M2 acceptance.
+- `../docs/roadmap.md` — milestone definitions and M1–M3 acceptance.
 - `../docs/technical-decisions.md` — data model, pipeline, formats, and host boundary.
 - `../AGENTS.md` — model and editor host invariants.
 - `../examples/m1-workspace/` and `../examples/m2-workspace/` — runnable demos.

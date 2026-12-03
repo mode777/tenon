@@ -39,7 +39,12 @@
         "style": { "type": "enum", "enum": "ButtonStyle", "default": "primary" }
       },
       "events": {
-        "pressed": {}
+        "pressed": {},
+        "held": {
+          "payload": {
+            "seconds": { "type": "float", "default": 0.5 }
+          }
+        }
       }
     }
   }

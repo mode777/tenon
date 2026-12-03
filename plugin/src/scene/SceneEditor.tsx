@@ -12,6 +12,7 @@ import {
   sceneToText,
   setEntityTransform,
   validateScene,
+  type EntityTransform,
   type SceneDocument,
 } from '../core/scene'
 import type { LoadedWorkspace } from '../core/workspace'
@@ -19,6 +20,15 @@ import { loadWorkspace } from '../core/workspace'
 import { applySceneCommand, type SceneCommand } from './scene-commands'
 import { sceneValidationContext } from './scene-workspace'
 import { useScenePanelBridge } from './useScenePanelBridge'
+import {
+  applyRuntimeEvent,
+  validatePayload,
+  type BindableEvent,
+  type RuntimeAction,
+  type RuntimeBinding,
+  type RuntimeEventLogEntry,
+} from './runtime-harness'
+import { RuntimeHarness } from './RuntimeHarness'
 import type { SceneViewportProps, TransformMode } from './Viewport'
 import './scene.css'
 
@@ -68,6 +78,12 @@ export function SceneEditor({
   const refreshingRef = useRef(false)
   const [toast, setToast] = useState<Toast | null>(null)
   const [external, setExternal] = useState<FileChangedPayload | null>(null)
+  const [runtimeOpen, setRuntimeOpen] = useState(false)
+  const [bindings, setBindings] = useState<RuntimeBinding[]>([])
+  const [runtimeLog, setRuntimeLog] = useState<RuntimeEventLogEntry[]>([])
+  const [runtimeTransforms, setRuntimeTransforms] = useState<Record<string, EntityTransform>>({})
+  const runtimeSequence = useRef(1)
+  const bindingSequence = useRef(1)
   const [pathVersion, setPathVersion] = useState(0)
   const pathRef = useRef(normalizeScenePath(scenePath))
   const pendingSaveRef = useRef<string | null>(null)
@@ -124,6 +140,11 @@ export function SceneEditor({
   }, [doc, selection])
 
   useEffect(() => {
+    // Runtime previews are transient; an authoring edit invalidates them.
+    setRuntimeTransforms({})
+  }, [doc])
+
+  useEffect(() => {
     client.setDirty(dirty)
   }, [client, dirty])
 
@@ -143,6 +164,9 @@ export function SceneEditor({
       const next = parseSceneText(content.text)
       history.reset(next, next.root)
       setSavedText(sceneToText(next))
+      setBindings([])
+      setRuntimeLog([])
+      setRuntimeTransforms({})
       setExternal(null)
       showNotice('Reloaded from disk')
     } catch (error) {
@@ -226,6 +250,42 @@ export function SceneEditor({
     } catch (error) {
       showError(error)
     }
+  }
+
+  const emitRuntimeEvent = (event: BindableEvent, payload: Record<string, unknown>) => {
+    const issues = validatePayload(
+      event.event,
+      payload,
+      context,
+      event.originDefinitionId,
+    )
+    if (issues.length > 0) {
+      showError(issues.join(' '))
+      return
+    }
+    const result = applyRuntimeEvent(
+      event,
+      bindings,
+      payload,
+      doc,
+      context,
+      runtimeTransforms,
+      runtimeSequence.current++,
+    )
+    setRuntimeTransforms(result.transforms)
+    setRuntimeLog((entries) => [result.entry, ...entries].slice(0, 100))
+  }
+
+  const addRuntimeBinding = (eventKey: string, action: RuntimeAction) => {
+    setBindings((current) => [
+      ...current,
+      { id: `binding-${bindingSequence.current++}`, eventKey, action },
+    ])
+  }
+
+  const resetRuntime = () => {
+    setRuntimeTransforms({})
+    setRuntimeLog([])
   }
 
   const duplicateSelected = () => {
@@ -396,6 +456,16 @@ export function SceneEditor({
         <div className="scene-toolbar-group">
           <button
             type="button"
+            className={`button tiny ${runtimeOpen ? 'active' : 'ghost'}`}
+            aria-expanded={runtimeOpen}
+            onClick={() => setRuntimeOpen((value) => !value)}
+            title="Open the event runtime harness"
+          >
+            Runtime
+            {bindings.length > 0 && <span className="scene-pill">{bindings.length}</span>}
+          </button>
+          <button
+            type="button"
             className="button tiny ghost"
             onClick={panelBridge.revealHierarchy}
             title="Show the hierarchy and assets panel"
@@ -461,6 +531,7 @@ export function SceneEditor({
               onTransform={(id, transform) => commit(setEntityTransform(doc, id, transform))}
               mode={mode}
               snap={snap}
+              runtimeTransforms={runtimeTransforms}
             />
           ) : (
             <div className="scene-viewport-placeholder">
@@ -472,6 +543,23 @@ export function SceneEditor({
             <span>{allEntities.length} entities</span>
           </div>
         </main>
+        {runtimeOpen && (
+          <RuntimeHarness
+            doc={doc}
+            context={context}
+            levelMode={levelMode}
+            bindings={bindings}
+            log={runtimeLog}
+            onAddBinding={addRuntimeBinding}
+            onRemoveBinding={(id) => {
+              setBindings((current) => current.filter((binding) => binding.id !== id))
+            }}
+            onEmit={emitRuntimeEvent}
+            onClearLog={() => setRuntimeLog([])}
+            onReset={resetRuntime}
+            onClose={() => setRuntimeOpen(false)}
+          />
+        )}
       </div>
     </div>
   )

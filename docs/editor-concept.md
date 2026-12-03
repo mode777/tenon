@@ -156,6 +156,9 @@ Events are named outputs. They are conceptually clear and keep internals private
 - The engine class implements what the event means, when it fires, and how the payload is produced.
 - A scene promotes direct child events to its root.
 - The host or engine binds promoted events by name.
+- The scene editor includes a runtime harness for this contract: bind a host-visible event
+  to a debug reaction, emit it with a validated payload, and inspect the log. Bindings and
+  runtime transforms are editor-local and never authoring data (TD-33).
 - Payload fields are values only. Do not expose internal entity references; host-scoped references or sentinels are allowed when needed.
 
 A button inside a train can stay internal. The train promotes `buttonPressed`; the level reacts. The level never sees the button entity.
@@ -240,7 +243,8 @@ editor remains the only document owner.
 
 The editors are per format, not per definition. Adding a concrete definition is
 a schema edit; it does not add a page, a glob, or editor code. The schema editor is
-M1; the project and scene/level editors are M2, and the generator editor follows.
+M1; the project and scene/level editors are M2; the runtime event harness is M3; the
+generator editor follows.
 
 ### Scene and level editor
 

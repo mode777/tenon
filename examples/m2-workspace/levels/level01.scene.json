@@ -34,6 +34,28 @@
       }
     },
     {
+      "id": "door_1",
+      "name": "Door hinge",
+      "type": "basic3d:node",
+      "parent": "root",
+      "transform": {
+        "position": [-0.6, 0, -2]
+      }
+    },
+    {
+      "id": "door_panel",
+      "name": "Door",
+      "type": "basic3d:mesh",
+      "parent": "door_1",
+      "transform": {
+        "position": [0.6, 0.75, 0],
+        "scale": [1.2, 1.5, 0.12]
+      },
+      "props": {
+        "mesh": "/assets/cube.glb"
+      }
+    },
+    {
       "id": "sun",
       "name": "Sun",
       "type": "basic3d:directionalLight",

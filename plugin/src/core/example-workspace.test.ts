@@ -74,8 +74,19 @@ describe('M2 example workspace', () => {
     expect(byId.get('train_1::engine')?.props.target).toBe('button_1')
     expect(byId.get('train_1::root')?.props.tone).toBe('cool')
     expect(byId.get('train_1::button_anchor')?.type).toBe('basic3d:node')
+    expect(byId.get('train_1::start_button')?.type).toBe('gameA:button')
     expect(byId.get('button_1')?.parent).toBe('train_1::button_anchor')
+    expect(byId.get('door_1')?.type).toBe('basic3d:node')
+    expect(byId.get('door_panel')?.parent).toBe('door_1')
     expect(byId.has('train_1')).toBe(false)
+    expect(train.promotes?.onButtonPressed).toEqual({
+      entity: 'start_button',
+      event: 'pressed',
+    })
+    expect(train.promotes?.onButtonHeld).toEqual({
+      entity: 'start_button',
+      event: 'held',
+    })
   })
 
   it('ships a valid GLB asset', async () => {

@@ -72,6 +72,19 @@
       "transform": {
         "position": [0, 1.15, 0.6]
       }
+    },
+    {
+      "id": "start_button",
+      "name": "Start button",
+      "type": "gameA:button",
+      "parent": "root",
+      "transform": {
+        "position": [0, 1.15, -0.6]
+      },
+      "props": {
+        "label": "Start",
+        "style": "primary"
+      }
     }
   ],
   "promotes": {
@@ -82,6 +95,14 @@
     "target": {
       "entity": "engine",
       "field": "target"
+    },
+    "onButtonPressed": {
+      "entity": "start_button",
+      "event": "pressed"
+    },
+    "onButtonHeld": {
+      "entity": "start_button",
+      "event": "held"
     }
   },
   "slots": {

@@ -18,7 +18,10 @@ export function gameSchema(): SchemaBundle {
       'game:engine': { fields: { power: { type: 'float', default: 1 } } },
       'game:button': {
         fields: { label: { type: 'string', default: 'Press' } },
-        events: { pressed: {} },
+        events: {
+          pressed: {},
+          held: { payload: { seconds: { type: 'float', default: 0.5 } } },
+        },
       },
     },
   }
@@ -33,8 +36,13 @@ export function trainScene(): SceneDocument {
       { id: 'root', type: 'game:train', transform: { position: [0, 1, 0] } },
       { id: 'engine', type: 'game:engine', parent: 'root' },
       { id: 'button_anchor', type: 'basic3d:node', parent: 'root' },
+      { id: 'start_button', type: 'game:button', parent: 'root' },
     ],
-    promotes: { power: { entity: 'engine', field: 'power' } },
+    promotes: {
+      power: { entity: 'engine', field: 'power' },
+      onButtonPressed: { entity: 'start_button', event: 'pressed' },
+      onButtonHeld: { entity: 'start_button', event: 'held' },
+    },
     slots: { button_0: { entity: 'button_anchor' } },
   }
 }
@@ -54,6 +62,19 @@ export function levelScene(): SceneDocument {
         props: { power: 2 },
       },
       { id: 'button_1', type: 'game:button', parent: 'train_1', slot: 'button_0' },
+      {
+        id: 'door_1',
+        type: 'basic3d:node',
+        parent: 'root',
+        transform: { position: [-0.6, 0, -2] },
+      },
+      {
+        id: 'door_panel',
+        type: 'basic3d:mesh',
+        parent: 'door_1',
+        transform: { position: [0.6, 0.75, 0], scale: [1.2, 1.5, 0.12] },
+        props: { mesh: '/assets/cube.glb' },
+      },
     ],
   }
 }

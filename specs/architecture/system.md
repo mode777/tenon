@@ -45,10 +45,10 @@ runtime and build tooling stay outside the plugin.
 | Project hub | List schemas/scenes/levels; New Schema and New Scene actions; open project settings | SDK view client, core templates | `plugin/src/project/` |
 | Project editor | Edit `project.json` import map; project-wide schema/scene validation; build readiness | Core project/schema/scene | `plugin/src/project-editor/` |
 | Schema editor | Author one schema bundle: identity, imports, definitions, composition, fields, enums, events, effective view, validation | Core schema | `plugin/src/schema/` |
-| Scene/level editor | Author one scene or level: three.js viewport, transforms, scene instances, promotions, slots, debug expansion | Core scene, three.js/R3F | `plugin/src/scene/` |
+| Scene/level editor | Author one scene or level: three.js viewport, transforms, scene instances, promotions, slots, debug expansion, and an editor-local runtime event harness | Core scene, three.js/R3F | `plugin/src/scene/` |
 | Scene panels | Hierarchy & Assets (primary), Inspector (secondary), and Inspection (bottom) shell panels; follow the active scene editor; request snapshots, send commands/intents | SDK view client, shared core, local topic | `plugin/src/scene/panels/`, [plugin surfaces](plugin-surfaces.md) |
 | Vendored SDK | Protocol client, handshake, editor/view clients, theme | Upstream `@exo/plugin-sdk` | `sdk/` |
-| Examples | M1 and M2 runnable workspaces and a GLB asset | Plugin release | `examples/` |
+| Examples | M1–M3 runnable workspaces, the M2/M3 event harness demo, and a GLB asset | Plugin release | `examples/` |
 | CI/deploy | Install, test, build, and deploy `plugin/dist` to GitHub Pages | npm, Vite, GitHub Pages | `.github/workflows/deploy.yml` |
 
 ## Data flow
@@ -65,7 +65,10 @@ runtime and build tooling stay outside the plugin.
    panel commands/intents through the same reducer and history as their own controls. The
    hierarchy panel also forwards focus/keyboard intents and a workspace-refresh intent. The
    editor remains the only writer; panels never save or mutate files.
-6. Build and playtest run outside the plugin. The project editor reports readiness and the
+6. The scene/level editor's runtime harness derives host-visible events, validates emitted
+   payloads, applies editor-local debug bindings, and renders transient transform overrides.
+   Bindings, logs, and overrides stay in the frame; they are not saved or added to history.
+7. Build and playtest run outside the plugin. The project editor reports readiness and the
    planned `tenon build` command but does not write artifacts.
 
 ## Other concerns
@@ -79,6 +82,11 @@ runtime and build tooling stay outside the plugin.
   changes, and tolerate at-most-once local events. A panel shows an empty state when no Tenon
   scene/level editor is active. The hierarchy panel is a primary companion; the primary
   sidebar shows one view at a time. (`../docs/technical-decisions.md` TD-31)
+- **Runtime harness.** The scene/level editor owns an in-memory event harness. It lists the
+  document's root and promoted events plus, in level mode, each scene instance's public
+  surface. Bindings, event logs, and transform overrides are frame-local, never saved or
+  added to history; the override is a render projection, not an authoring edit. The harness
+  does not execute engine behavior. (`../docs/technical-decisions.md` TD-09, TD-33)
 - **Validation scopes.** Format editors validate the open document; the project editor
   validates the whole project; the external build adds engine registration and artifact
   checks. (`../docs/technical-decisions.md` TD-16)
@@ -106,6 +114,7 @@ runtime and build tooling stay outside the plugin.
 | Scene Hierarchy & Assets/Inspector/Inspection are shell panels with a local snapshot/command bridge | Keeps panels shell-owned and the editor the only writer | TD-31 |
 | Hierarchy & Assets is a primary scene panel; the project hub remains the only project-level primary panel | Gives the tree/library a shell-owned home without consuming viewport width; one primary view is visible at a time | TD-31 |
 | Undo/redo is plugin-owned shared snapshot history; Exo sends id-less intents | Keeps history with the buffer and lets every format editor share one behavior | TD-32 |
+| Event bindings and runtime previews are editor-local, not authoring data | Proves the event contract without making Tenon author behavior or dirtying scenes | TD-09, TD-19, TD-33 |
 | Validation is live; Save is never refused for validation errors | Prevents data loss during incomplete authoring | TD-16 |
 
 ## Module architecture

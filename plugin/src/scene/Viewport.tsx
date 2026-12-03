@@ -17,6 +17,7 @@ import {
   type SceneEntity,
   type SceneValidationContext,
 } from '../core/scene'
+import { runtimeEntityKey } from './runtime-harness'
 
 export type TransformMode = 'translate' | 'rotate' | 'scale'
 
@@ -29,6 +30,7 @@ export interface SceneViewportProps {
   onTransform: (id: string, transform: EntityTransform) => void
   mode: TransformMode
   snap: boolean
+  runtimeTransforms?: Record<string, EntityTransform>
 }
 
 export interface AssetReader {
@@ -264,6 +266,7 @@ function EntityNode({
   depth = 0,
   injectedHostEntities,
   injectedHostDocument,
+  runtimeTransforms,
 }: {
   entity: SceneEntity
   document: SceneDocument
@@ -279,10 +282,12 @@ function EntityNode({
   depth?: number
   injectedHostEntities?: SceneEntity[]
   injectedHostDocument?: SceneDocument
+  runtimeTransforms?: Record<string, EntityTransform>
 }) {
   if (depth > 40) return null
   const selected = !readOnly && selectedId === entity.id
-  const transform = transformProps(entity.transform)
+  const runtimeTransform = runtimeTransforms?.[runtimeEntityKey(document, entity.id, context)]
+  const transform = transformProps(runtimeTransform ?? entity.transform)
   const children = directChildren(document, entity.id).filter((child) => {
     if (entityIsSceneInstance(entity)) return !child.slot
     return child.id !== entity.id
@@ -322,6 +327,7 @@ function EntityNode({
         depth={depth + 1}
         anchorAttachments={injected}
         anchorDocument={attachments?.hostDocument}
+        runtimeTransforms={runtimeTransforms}
       />
     )
   }
@@ -356,6 +362,7 @@ function EntityNode({
           attachments={attachments}
           slotAnchors={slotAnchors}
           depth={depth + 1}
+          runtimeTransforms={runtimeTransforms}
         />
       ))}
       {injected.map((child) => (
@@ -371,6 +378,7 @@ function EntityNode({
           client={client}
           readOnly={attachments!.hostDocument !== hostDocument}
           depth={depth + 1}
+          runtimeTransforms={runtimeTransforms}
         />
       ))}
       {injectedHostEntities?.map((child) => (
@@ -386,6 +394,7 @@ function EntityNode({
           client={client}
           readOnly={(injectedHostDocument ?? hostDocument) !== hostDocument}
           depth={depth + 1}
+          runtimeTransforms={runtimeTransforms}
         />
       ))}
     </group>
@@ -405,6 +414,7 @@ function SceneInstanceNode({
   depth = 0,
   anchorAttachments,
   anchorDocument,
+  runtimeTransforms,
 }: {
   instance: SceneEntity
   document: SceneDocument
@@ -418,9 +428,14 @@ function SceneInstanceNode({
   depth?: number
   anchorAttachments?: SceneEntity[]
   anchorDocument?: SceneDocument
+  runtimeTransforms?: Record<string, EntityTransform>
 }) {
   if (depth > 40) return null
   const selected = !readOnly && selectedId === instance.id
+  const transform = transformProps(
+    runtimeTransforms?.[runtimeEntityKey(document, instance.id, context)] ??
+      instance.transform,
+  )
   const target = instance.scene
     ? context.scenes[resolveScenePath(instance.scene, sceneWorkspacePath(document, context))]
     : undefined
@@ -445,7 +460,7 @@ function SceneInstanceNode({
   if (!target || !targetRoot) {
     return (
       <group
-        {...transformProps(instance.transform)}
+        {...transform}
         ref={(object) => {
           if (!readOnly) registerObject(instance.id, object)
         }}
@@ -473,7 +488,7 @@ function SceneInstanceNode({
   }
   return (
     <group
-      {...transformProps(instance.transform)}
+      {...transform}
       ref={(object) => {
         if (!readOnly) registerObject(instance.id, object)
       }}
@@ -507,6 +522,7 @@ function SceneInstanceNode({
         depth={depth + 1}
         injectedHostEntities={anchorAttachments}
         injectedHostDocument={anchorDocument}
+        runtimeTransforms={runtimeTransforms}
       />
     </group>
   )
@@ -524,6 +540,7 @@ function SceneGraph({
   registerObject,
   selectedObject,
   setDragging,
+  runtimeTransforms,
 }: {
   scene: SceneDocument
   context: SceneValidationContext
@@ -536,6 +553,7 @@ function SceneGraph({
   registerObject: (id: string, object: THREE.Object3D | null) => void
   selectedObject: THREE.Object3D | null
   setDragging: (dragging: boolean) => void
+  runtimeTransforms?: Record<string, EntityTransform>
 }) {
   const root = entityById(scene, scene.root)
   return (
@@ -565,6 +583,7 @@ function SceneGraph({
           onSelect={onSelect}
           client={client}
           readOnly={false}
+          runtimeTransforms={runtimeTransforms}
         />
       )}
       {selectedObject && (

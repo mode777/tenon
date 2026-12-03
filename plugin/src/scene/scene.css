@@ -275,6 +275,7 @@ input[type='checkbox'] {
 }
 
 .scene-body {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   flex: 1;
@@ -1056,6 +1057,209 @@ input[type='checkbox'] {
   font-family: var(--exo-font-mono);
   font-size: 9px;
   line-height: 1.4;
+}
+
+.scene-runtime {
+  position: absolute;
+  right: 10px;
+  bottom: 28px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  width: min(640px, calc(100% - 20px));
+  max-height: min(430px, calc(100% - 48px));
+  overflow: hidden;
+  border: 1px solid var(--exo-border);
+  border-radius: var(--exo-radius);
+  background: var(--exo-surface);
+  box-shadow: 0 12px 36px rgb(0 0 0 / 35%);
+}
+
+.scene-runtime-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--exo-border);
+}
+
+.scene-runtime-title {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.scene-runtime-title strong {
+  font-size: 11px;
+}
+
+.scene-runtime-title span {
+  color: var(--exo-muted-fg);
+  font-size: 9px;
+}
+
+.scene-runtime-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.scene-runtime-tabs {
+  flex: 0 0 auto;
+}
+
+.scene-runtime-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 8px 10px;
+}
+
+.scene-runtime-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scene-runtime-event,
+.scene-runtime-binding,
+.scene-runtime-log-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--exo-border) 55%, transparent);
+  font-size: 10px;
+}
+
+.scene-runtime-event-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.scene-runtime-event-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.scene-runtime-event-copy strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+}
+
+.scene-runtime-event-copy span {
+  color: var(--exo-muted-fg);
+  font-size: 9px;
+}
+
+.scene-runtime-event-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+  justify-content: flex-end;
+  color: var(--exo-muted-fg);
+  font-size: 9px;
+}
+
+.scene-runtime-payload {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 6px;
+  padding: 7px;
+  border: 1px solid var(--exo-border);
+  border-radius: var(--exo-radius);
+  background: var(--exo-bg);
+}
+
+.scene-runtime-payload .scene-runtime-form-actions,
+.scene-runtime-payload .scene-runtime-error {
+  grid-column: 1 / -1;
+}
+
+.scene-runtime-bindings {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.scene-runtime-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 6px;
+  align-items: end;
+  padding: 7px;
+  border: 1px solid var(--exo-border);
+  border-radius: var(--exo-radius);
+  background: var(--exo-bg);
+}
+
+.scene-runtime-field,
+.scene-runtime-check {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  color: var(--exo-muted-fg);
+  font-size: 9px;
+}
+
+.scene-runtime-field em {
+  color: var(--exo-muted-fg);
+  font-style: normal;
+  opacity: 0.7;
+}
+
+.scene-runtime-check {
+  flex-direction: row;
+  align-items: center;
+  gap: 5px;
+  color: var(--exo-fg);
+}
+
+.scene-runtime-form-actions {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.scene-runtime-error {
+  margin: 0;
+  color: var(--exo-danger);
+  font-size: 9px;
+  line-height: 1.4;
+}
+
+.scene-runtime-binding {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.scene-runtime-results {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+  padding-left: 14px;
+  color: var(--exo-muted-fg);
+  font-size: 9px;
+}
+
+.scene-runtime-log > .button {
+  margin-top: 8px;
 }
 
 .scene-boot-error {

@@ -117,6 +117,15 @@ keeps parent links and local transforms, remaps instance IDs, and shows the reso
 property values. It is computed in memory and is never saved; the actual build remains a
 CLI/CI concern.
 
+### Runtime event harness (M3)
+
+The scene toolbar's **Runtime** drawer lists host-visible events, binds them by name to a
+debug reaction, emits payload-less or typed-payload events, and records the results in an
+in-memory log. Its initial reaction rotates a target entity as a transient render override.
+Bindings, the log, and overrides are editor-local: they are not saved, do not enter
+history, and are cleared by reset, reload, or an authoring edit. The harness does not
+execute engine behavior; the runtime remains outside the plugin (TD-33).
+
 ## M2 scope
 
 Included: project import map, project-wide validation, New Scene, scene/level editing,
@@ -124,5 +133,5 @@ three.js viewport, schema-generated Inspector and Inspection shell panels, entit
 palettes, asset placement, scene instances, direct-child field and event promotions, slots, host
 attachments, input entity refs, undo/redo, and debug expansion.
 
-Not included: events runtime harness, generators, build/bake, lightmaps, 2D orthographic
-views, and cross-file refactors. Those remain their own milestones.
+Not included in M2: the events runtime harness (added in M3, TD-33), generators, build/bake,
+lightmaps, 2D orthographic views, and cross-file refactors. Those remain their own milestones.

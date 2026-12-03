@@ -21,7 +21,10 @@ function gameSchema(): SchemaBundle {
       'game:engine': { fields: { power: { type: 'float', default: 1 } } },
       'game:button': {
         fields: { label: { type: 'string', default: 'Press' } },
-        events: { pressed: {} },
+        events: {
+          pressed: {},
+          held: { payload: { seconds: { type: 'float', default: 0.5 } } },
+        },
       },
     },
   }
@@ -36,8 +39,13 @@ function trainScene(): SceneDocument {
       { id: 'root', type: 'game:train', transform: { position: [0, 1, 0] } },
       { id: 'engine', type: 'game:engine', parent: 'root' },
       { id: 'button_anchor', type: 'basic3d:node', parent: 'root' },
+      { id: 'start_button', type: 'game:button', parent: 'root' },
     ],
-    promotes: { power: { entity: 'engine', field: 'power' } },
+    promotes: {
+      power: { entity: 'engine', field: 'power' },
+      onButtonPressed: { entity: 'start_button', event: 'pressed' },
+      onButtonHeld: { entity: 'start_button', event: 'held' },
+    },
     slots: { button_0: { entity: 'button_anchor' } },
   }
 }
@@ -57,6 +65,19 @@ function levelScene(): SceneDocument {
         props: { power: 2 },
       },
       { id: 'button_1', type: 'game:button', parent: 'train_1', slot: 'button_0' },
+      {
+        id: 'door_1',
+        type: 'basic3d:node',
+        parent: 'root',
+        transform: { position: [-0.6, 0, -2] },
+      },
+      {
+        id: 'door_panel',
+        type: 'basic3d:mesh',
+        parent: 'door_1',
+        transform: { position: [0.6, 0.75, 0], scale: [1.2, 1.5, 0.12] },
+        props: { mesh: '/assets/cube.glb' },
+      },
     ],
   }
 }
@@ -187,6 +208,16 @@ function SelectionViewport(props: SceneViewportProps) {
       >
         Move button
       </button>
+    </div>
+  )
+}
+
+function RuntimeViewport(props: SceneViewportProps) {
+  return (
+    <div data-testid="viewport">
+      <pre data-testid="runtime-transforms">
+        {JSON.stringify(props.runtimeTransforms ?? {})}
+      </pre>
     </div>
   )
 }
@@ -325,6 +356,48 @@ describe('SceneEditor', () => {
 
     fireEvent.keyDown(window, { key: 'y', ctrlKey: true })
     expect(screen.getByTestId('selection').textContent).toBe('none')
+  })
+
+  it('binds a promoted event and previews a transient rotation', async () => {
+    const user = userEvent.setup()
+    const { saveHandlers, dirty } = renderEditor(levelScene(), workspace(), true, RuntimeViewport)
+
+    await user.click(screen.getByRole('button', { name: /Runtime/ }))
+    await user.click(screen.getByRole('tab', { name: 'Bindings' }))
+    await user.selectOptions(
+      screen.getByLabelText('Binding event'),
+      'train_1::onButtonPressed',
+    )
+    await user.selectOptions(screen.getByLabelText('Binding target'), 'door_1')
+    await user.click(screen.getByRole('button', { name: 'Bind event' }))
+
+    await user.click(screen.getByRole('tab', { name: 'Events' }))
+    await user.click(screen.getByRole('button', { name: 'Emit train_1.onButtonPressed' }))
+
+    expect(await screen.findByText(/Rotate door_1 Y 90°/)).toBeTruthy()
+    const transforms = JSON.parse(screen.getByTestId('runtime-transforms').textContent!)
+    const doorKey = Object.keys(transforms).find((key) => key.endsWith('#door_1'))!
+    expect(transforms[doorKey].rotation).toEqual([0, 90, 0])
+
+    const saved = JSON.parse(saveHandlers[0]().text)
+    const door = saved.entities.find((entity: { id: string }) => entity.id === 'door_1')
+    expect(door.transform.rotation).toBeUndefined()
+    expect(dirty.at(-1)).toBe(false)
+  })
+
+  it('emits a typed payload event with edited values', async () => {
+    const user = userEvent.setup()
+    renderEditor(levelScene(), workspace(), true, RuntimeViewport)
+
+    await user.click(screen.getByRole('button', { name: /Runtime/ }))
+    await user.click(screen.getByRole('button', { name: 'Emit train_1.onButtonHeld' }))
+    const seconds = screen.getByLabelText('Payload seconds')
+    await user.clear(seconds)
+    await user.type(seconds, '0.75')
+    await user.click(screen.getByRole('button', { name: 'Fire event' }))
+
+    expect(await screen.findByText(/onButtonHeld/)).toBeTruthy()
+    expect(screen.getByText(/"seconds":0.75/)).toBeTruthy()
   })
 
   it('disables editing controls in a read-only workspace', () => {

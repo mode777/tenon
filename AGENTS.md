@@ -3,9 +3,9 @@
 ## What this repo is
 
 Tenon is a browser-based, schema-driven 3D entity and scene editor. The repo contains
-the implemented M1 and M2 Tenon Exo plugin (`plugin/`), its vendored SDK (`sdk/`), demo
+the implemented M1–M3 Tenon Exo plugin (`plugin/`), its vendored SDK (`sdk/`), demo
 workspaces (`examples/m1-workspace/`, `examples/m2-workspace/`), and the design docs.
-Event, generator, lightmap, and runtime-build milestones remain design-only.
+Generator, lightmap, and runtime-build milestones remain design-only.
 
 The plugin, manifest, project hub, schema editor, project editor, scene/level editor,
 and example workspaces exist. Future roadmap formats (`generators/`, `build/`, generator
@@ -17,12 +17,12 @@ scripts, generator editor) are still planned; do not create them just to "verify
 - `plugin/` — implemented Tenon Exo plugin: manifest, controller, project hub, schema editor, project editor, scene/level editor.
 - `sdk/` — vendored `@exo/plugin-sdk`; keep unmodified against upstream.
 - `examples/m1-workspace/` — live M1 demo workspace with sample schemas.
-- `examples/m2-workspace/` — live M2 demo workspace with schemas, a train scene, a level, and a GLB asset.
+- `examples/m2-workspace/` — live M2/M3 demo workspace with schemas, a train scene, a level, a GLB asset, and the runtime event harness demo.
 - `.github/workflows/deploy.yml` — GitHub Pages deployment for the plugin.
 - `docs/editor-concept.md` — conceptual model and authoring workflow.
 - `docs/schema-editor-ui.md` — schema editor layout, interactions, and M1 scope.
-- `docs/scene-editor-ui.md` — project editor, scene/level editor, composition, promotions, slots, and M2 scope.
-- `docs/technical-decisions.md` — formats and pipeline, decisions `TD-01`…`TD-30`.
+- `docs/scene-editor-ui.md` — project editor, scene/level editor, composition, promotions, slots, M2 scope, and the M3 runtime harness.
+- `docs/technical-decisions.md` — formats and pipeline, decisions `TD-01`…`TD-33`.
 - `docs/roadmap.md` — milestones `M0`–`M6`, each with a demo and acceptance criteria.
 - `docs/basic3d.schema.json` — reference for the builtin `basic3d` schema.
 - `.agents/skills/create-exo-plugin/SKILL.md` — vendored Exo plugin authoring skill.
@@ -123,7 +123,8 @@ scripts, generator editor) are still planned; do not create them just to "verify
 - New Schema and New Scene require Exo 0.8.0+ command-scoped user activation; the panel
   may call `requestNewFile` during its live command invocation without owning DOM focus.
 - The schema and project editors are DOM-only frames. The scene editor is M2 and adds
-  the three.js viewport; the generator editor is still later.
+  the three.js viewport; M3 adds its frame-local runtime event harness. The generator
+  editor is still later.
 - Each open document is its own frame with its own buffer, selection, undo/redo, and
   validation. Frames do not share mutable state.
 - The plugin writes only the open document through the shell save handler; new files
