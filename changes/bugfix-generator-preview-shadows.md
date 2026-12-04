@@ -1,6 +1,6 @@
 # Bugfix: generator preview shadows
 
-Status: doing
+Status: done
 Created: 2026-12-04
 
 ## 1. Symptom
@@ -58,9 +58,12 @@ AssertionError: expected false to be true // Object.is equality
   unaffected. Keep the proof test as the regression test for loading plus attachment. Files:
   `plugin/src/scene/generator-preview.ts`, `plugin/src/scene/generator-preview.test.ts` —
   verify: `cd plugin && npx vitest run src/scene/generator-preview.test.ts`.
-- [ ] T2 Run the full ship gate and confirm normal assets, the baked fallback, and the
+- [x] T2 Run the full ship gate and confirm normal assets, the baked fallback, and the
   parametric preview keep their current behavior. Files: none — verify: `npm test`,
   `npm run typecheck`, `npm run build`, plus the M2 workspace check in a hosted editor.
+  Verified 2026-12-04: full gate passed; the deployed plugin in an Exo 0.14.0 shell showed
+  both the generated box and a normal cube casting shadows on the ground, and changing the
+  generated box's Width from 1 to 4 re-baked it with `READY` and updated its shadow.
 
 ## 5. Spec Impact
 
@@ -89,9 +92,15 @@ AssertionError: expected false to be true // Object.is equality
   Verified 2026-12-04: 3 passed.
 - [x] AC2: No regressions — validate: `npm test`, `npm run typecheck`, `npm run build`.
   Verified 2026-12-04: 27 files / 234 tests passed; typecheck passed; Vite build passed.
-- [ ] AC3: The reported reproduction no longer occurs — validate: in a hosted editor, the M2
+- [x] AC3: The reported reproduction no longer occurs — validate: in a hosted editor, the M2
   generator preview casts and receives shadows while its baked fallback and ordinary assets are
   unchanged.
+  Verified 2026-12-04 against deployed commit `11974df`: Exo 0.14.0 shell, deployed Tenon
+  plugin, chrome-headless-shell 131 with SwiftShader. A level with a normal cube, generator
+  box, ground, and directional light showed both meshes casting shadows; the Generators
+  drawer reported `READY`; changing Width from 1 to 4 re-baked and saved to `.tenon` cache
+  while the widened box and its shadow updated. No page errors; only existing sandbox and
+  three.js deprecation warnings.
 
 ## 8. Questions & Decisions
 
