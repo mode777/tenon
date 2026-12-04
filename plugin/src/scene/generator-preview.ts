@@ -27,6 +27,12 @@ export async function loadGeneratorPreview(glb: ArrayBuffer): Promise<THREE.Obje
   const loader = new GLTFLoader()
   const gltf = await loader.parseAsync(glb, '')
   const root = gltf.scene.children.length === 1 ? gltf.scene.children[0]! : gltf.scene
+  root.traverse((child) => {
+    if (child instanceof THREE.Mesh) {
+      child.castShadow = true
+      child.receiveShadow = true
+    }
+  })
   return root.clone(true)
 }
 

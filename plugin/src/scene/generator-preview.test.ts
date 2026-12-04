@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { makeGeneratorGlb, sampleGeneratorPayload } from '../core/generator.fixtures'
-import { applyGeneratorPreviews, tagGeneratorNodeIndices } from './generator-preview'
+import {
+  applyGeneratorPreviews,
+  loadGeneratorPreview,
+  tagGeneratorNodeIndices,
+} from './generator-preview'
 
 describe('generator previews', () => {
   it('replaces only the matching wrapper children and leaves the source intact', () => {
@@ -22,6 +26,26 @@ describe('generator previews', () => {
     expect(applied.getObjectByName('baked')).toBeUndefined()
     expect(applied.getObjectByName('preview')).toBeTruthy()
     expect(source.getObjectByName('baked')).toBeTruthy()
+  })
+
+  it('enables shadow casting and receiving on attached preview meshes like other assets', async () => {
+    const previewObject = await loadGeneratorPreview(makeGeneratorGlb([]))
+    const source = new THREE.Group()
+    const wrapper = new THREE.Group()
+    wrapper.userData.tenonNodeIndex = 0
+    source.add(wrapper)
+    const applied = applyGeneratorPreviews(source, [
+      { field: 'mesh', node: 0, object: previewObject, glb: new ArrayBuffer(1) },
+    ])
+    const meshes: THREE.Mesh[] = []
+    applied.traverse((child) => {
+      if (child instanceof THREE.Mesh) meshes.push(child)
+    })
+    expect(meshes.length).toBeGreaterThan(0)
+    for (const mesh of meshes) {
+      expect(mesh.castShadow).toBe(true)
+      expect(mesh.receiveShadow).toBe(true)
+    }
   })
 
   it('tags generator node indices from GLTFLoader associations', async () => {
