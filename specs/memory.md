@@ -16,3 +16,9 @@ Recurring, project-wide lessons only. Not a session log.
   `dataTransfer` with `Object.defineProperty`, and pass it through `fireEvent`. Evidence:
   `plugin/src/scene/panels/HierarchyPanel.test.tsx` (`fireDrag`); without it, `clientY` read as
   `undefined` and every drop resolved to the row-middle parent zone.
+- The viewport has two GLB load paths: `loadAsset` for workspace assets and
+  `loadGeneratorPreview` for host/cache bakes. Renderer setup such as
+  `castShadow`/`receiveShadow` must be applied in both because preview meshes replace the baked
+  children. Evidence: `plugin/src/scene/Viewport.tsx` (`loadAsset`),
+  `plugin/src/scene/generator-preview.ts` (`loadGeneratorPreview`),
+  `changes/archive/20261204-1434-bugfix-generator-preview-shadows.md`.

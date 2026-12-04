@@ -114,6 +114,15 @@ panels follow the active scene/level editor.
   Evidence: `plugin/src/scene/panels/HierarchyPanel.tsx`,
   `plugin/src/scene/scene-commands.ts`, `plugin/src/core/scene.ts` (`resolveScenePath`), TD-21.
 
+- `SCENE-ASSET-SHADOWS` — Workspace and generated meshes cast and receive shadows.
+  When the scene viewport renders a workspace GLB asset or a generator preview attached to a
+  generator node, the system shall enable shadow casting and receiving on its meshes.
+  Why: parametric and non-parametric assets need the same depth cues in the editor.
+  Fit: meshes from both load paths have `castShadow` and `receiveShadow` enabled and take part
+  in the viewport's shadow map.
+  Evidence: `plugin/src/scene/generator-preview.ts` (`loadGeneratorPreview`),
+  `plugin/src/scene/Viewport.tsx` (`loadAsset`), `plugin/src/scene/generator-preview.test.ts`.
+
 - `SCENE-PANELS` — Panels follow the active scene editor.
   The scene Inspector and Inspection panels shall follow the active Tenon scene/level editor,
   request a fresh snapshot on mount and active-editor changes, and send typed commands back to

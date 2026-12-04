@@ -1,6 +1,6 @@
 # Bugfix: generator preview shadows
 
-Status: done
+Status: synced
 Created: 2026-12-04
 
 ## 1. Symptom
