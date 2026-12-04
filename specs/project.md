@@ -97,8 +97,9 @@
 M1, M2, and M3 are implemented. The plugin ships the project hub, New Schema and New Scene
 commands, the schema editor, the project import-map editor with project-wide validation, and
 the scene/level editor with the three.js viewport, shell Hierarchy & Assets/Inspector/
-Inspection panels, entity and scene palettes, asset placement, scene instances, field and
-event promotions, slots, attachments, undo/redo, and save/conflict handling. The scene
+Inspection panels, entity and scene palettes, asset placement, draggable hierarchy ordering
+and reparenting, scene instances, field and event promotions, slots, attachments, undo/redo,
+and save/conflict handling. The scene
 editor includes a runtime event harness that binds host-visible events by name, emits
 payload-less and typed-payload events, previews a transient rotation reaction, and logs the
 results without changing authoring data. The project, schema, and scene editors share one

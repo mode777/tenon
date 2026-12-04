@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { entityById, entityProperties, parseSceneText, sceneToText } from '../core/scene'
+import {
+  directChildren,
+  entityById,
+  entityProperties,
+  parseSceneText,
+  sceneToText,
+} from '../core/scene'
 import { applySceneCommand } from './scene-commands'
-import { contextFor, levelScene } from './panels/panel-test-fixtures'
+import { contextFor, levelScene, trainScene, workspace } from './panels/panel-test-fixtures'
 
 describe('applySceneCommand', () => {
   it('edits scene identity and requirements', () => {
@@ -65,6 +71,66 @@ describe('applySceneCommand', () => {
       context,
     )
     expect(entityById(detached.doc, 'button_1')?.slot).toBeUndefined()
+  })
+
+  it('moves entities into sibling order and reparents by command', () => {
+    const doc = levelScene()
+    const context = contextFor(doc)
+    const reordered = applySceneCommand(
+      doc,
+      {
+        type: 'move-entity',
+        entityId: 'door_1',
+        parentId: 'root',
+        beforeId: 'train_1',
+      },
+      context,
+    )
+    expect(directChildren(reordered.doc, 'root').map((entity) => entity.id)).toEqual([
+      'door_1',
+      'train_1',
+    ])
+    expect(reordered.selection).toBe('door_1')
+
+    const noop = applySceneCommand(
+      doc,
+      { type: 'move-entity', entityId: 'door_1', parentId: 'root' },
+      context,
+    )
+    expect(noop.doc).toBe(doc)
+    expect(noop.selection).toBe('door_1')
+
+    const attached = applySceneCommand(
+      doc,
+      { type: 'move-entity', entityId: 'door_1', parentId: 'train_1' },
+      context,
+    )
+    expect(entityById(attached.doc, 'door_1')).toMatchObject({
+      parent: 'train_1',
+      slot: 'button_0',
+    })
+
+    const detached = applySceneCommand(
+      doc,
+      { type: 'move-entity', entityId: 'button_1', parentId: 'root' },
+      context,
+    )
+    expect(entityById(detached.doc, 'button_1')?.slot).toBeUndefined()
+    expect(directChildren(detached.doc, 'root').at(-1)?.id).toBe('button_1')
+  })
+
+  it('rejects a move onto a scene instance without slots', () => {
+    const doc = levelScene()
+    const train = trainScene()
+    delete train.slots
+    const context = contextFor(doc, workspace(train))
+    expect(() =>
+      applySceneCommand(
+        doc,
+        { type: 'move-entity', entityId: 'door_1', parentId: 'train_1' },
+        context,
+      ),
+    ).toThrow('That scene instance exposes no slots.')
   })
 
   it('duplicates and deletes entities with selection updates', () => {

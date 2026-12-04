@@ -68,7 +68,8 @@ A new empty scene pins the current builtin schema and starts with one `basic3d:n
 4. Open a scene or level and choose a concrete definition from the entity palette.
 5. Place the entity in the viewport. Tenon creates an entity instance with a stable local ID, a default display name, and an identity transform.
 6. The inspector shows the definition's effective fields. Values start from defaults; the instance stores only property overrides.
-7. Optionally parent the entity to another entity, or attach it to a scene instance's slot.
+7. Optionally parent the entity to another entity or attach it to a scene instance's slot, by
+   dragging it in the hierarchy or using the Inspector.
 8. Save the scene document. No per-definition editor code is required; the format editors are generic.
 9. At build/runtime, the `type` ID (the `classname` equivalent) selects an engine class. It is identity, not a property, and is never part of the flattened property list. The runtime keeps the entity hierarchy, composes transforms through it, and gives the engine the composed transform and flat property list.
 
@@ -270,8 +271,8 @@ preview and caching are M4.
 ### Scene and level editor
 
 - 3D viewport with selection, transform gizmos, grid, and snapping.
-- Hierarchy & Assets primary shell panel with the host scene tree and entity/scene/asset
-  library.
+- Hierarchy & Assets primary shell panel with the host scene tree, drag reordering and
+  reparenting, and the entity/scene/asset library.
 - Schema-generated property Inspector shell panel.
 - Entity palette showing concrete definitions only.
 - Asset browser for meshes in `assets/`.

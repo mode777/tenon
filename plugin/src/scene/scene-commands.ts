@@ -8,6 +8,7 @@ import {
   duplicateEntity,
   entityById,
   entityIsSceneInstance,
+  moveEntity,
   normalizeScenePath,
   removeEntityProp,
   removePromotion,
@@ -35,6 +36,13 @@ export type SceneCommand =
   | { type: 'set-entity-type'; entityId: string; value: string }
   | { type: 'set-entity-scene'; entityId: string; value: string }
   | { type: 'set-entity-parent'; entityId: string; parentId: string }
+  | {
+      type: 'move-entity'
+      entityId: string
+      parentId: string
+      beforeId?: string
+      afterId?: string
+    }
   | { type: 'set-entity-slot'; entityId: string; slot: string }
   | { type: 'set-transform'; entityId: string; transform: EntityTransform }
   | { type: 'set-prop'; entityId: string; name: string; value: unknown }
@@ -139,6 +147,26 @@ export function applySceneCommand(
         }
       }
       return { doc: setEntityParent(doc, command.entityId, command.parentId) }
+    }
+    case 'move-entity': {
+      const entity = entityById(doc, command.entityId)
+      if (!entity) throw new Error(`Entity "${command.entityId}" does not exist.`)
+      const parent = entityById(doc, command.parentId)
+      if (!parent) throw new Error(`Parent "${command.parentId}" does not exist.`)
+      let slot: string | undefined
+      if (entity.parent !== command.parentId && entityIsSceneInstance(parent)) {
+        const slots = slotNamesForInstance(doc, parent, context)
+        if (slots.length === 0) throw new Error('That scene instance exposes no slots.')
+        slot = slots[0]
+      }
+      return {
+        doc: moveEntity(doc, command.entityId, command.parentId, {
+          ...(command.beforeId ? { beforeId: command.beforeId } : {}),
+          ...(command.afterId ? { afterId: command.afterId } : {}),
+          ...(slot ? { slot } : {}),
+        }),
+        selection: command.entityId,
+      }
     }
     case 'set-entity-slot': {
       const entity = entityById(doc, command.entityId)

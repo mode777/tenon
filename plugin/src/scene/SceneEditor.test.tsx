@@ -11,6 +11,7 @@ import type { SchemaBundle } from '../core/schema'
 import type { SceneDocument } from '../core/scene'
 import type { LoadedWorkspace } from '../core/workspace'
 import { SceneEditor } from './SceneEditor'
+import type { SceneCommand } from './scene-commands'
 import type { HostClientFactory } from './generator-runtime'
 import type { SceneViewportProps } from './Viewport'
 
@@ -121,6 +122,9 @@ function mockClient() {
   const dirty: boolean[] = []
   const undoListeners = new Set<() => void>()
   const redoListeners = new Set<() => void>()
+  const localHandlers = new Set<
+    (event: { topic: string; seq: number; from: string; payload: unknown }) => void
+  >()
   const requestPanel = vi.fn(async (panel: string) => ({ panel, open: true }))
   const requestSave = vi.fn()
   const requestNewFile = vi.fn(async () => ({ path: '/assets/exported-box.glb', version: 'v1' }))
@@ -158,7 +162,17 @@ function mockClient() {
     subscribeLocal: vi.fn(async (topic: string) => ({ topic, seq: 1 })),
     subscribe: vi.fn(async (topic: string) => ({ topic, seq: 1 })),
     unsubscribe: vi.fn(),
-    onLocalEvent: () => () => undefined,
+    onLocalEvent: (_topic: string, handler: (event: {
+      topic: string
+      seq: number
+      from: string
+      payload: unknown
+    }) => void) => {
+      localHandlers.add(handler)
+      return () => {
+        localHandlers.delete(handler)
+      }
+    },
     onEvent: () => () => undefined,
     readFile: async (path: string, encoding?: 'utf8' | 'binary') => {
       if (encoding === 'binary') {
@@ -204,6 +218,16 @@ function mockClient() {
     },
     emitRedo: () => {
       for (const listener of [...redoListeners]) listener()
+    },
+    emitCommand: (command: SceneCommand) => {
+      for (const listener of [...localHandlers]) {
+        listener({
+          topic: 'local/tenon.scene',
+          seq: 1,
+          from: 'panel',
+          payload: { kind: 'command', target: 'editor-1', requestId: 'command-1', command },
+        })
+      }
     },
   }
 }
@@ -293,6 +317,7 @@ function renderEditor(
     requestNewFile,
     emitUndo,
     emitRedo,
+    emitCommand,
   } = mockClient()
   const result = render(
     <SceneEditor
@@ -316,6 +341,7 @@ function renderEditor(
     requestNewFile,
     emitUndo,
     emitRedo,
+    emitCommand,
   }
 }
 
@@ -559,6 +585,48 @@ describe('SceneEditor', () => {
     expect(undone.entities.find((entity: { id: string }) => entity.id === 'button_1').transform)
       .toBeUndefined()
     expect(screen.getByTestId('selection').textContent).toBe('button_1')
+    await waitFor(() => expect(dirty.at(-1)).toBe(false))
+  })
+
+  it('applies a hierarchy move as one undoable edit and selects the moved entity', async () => {
+    const user = userEvent.setup()
+    const { saveHandlers, dirty, emitCommand } = renderEditor(
+      levelScene(),
+      workspace(),
+      true,
+      SelectionViewport,
+    )
+
+    expect(screen.getByTestId('selection').textContent).toBe('root')
+    act(() =>
+      emitCommand({
+        type: 'move-entity',
+        entityId: 'door_1',
+        parentId: 'root',
+        beforeId: 'train_1',
+      }),
+    )
+    const moved = JSON.parse(saveHandlers[0]().text)
+    expect(moved.entities.map((entity: { id: string }) => entity.id)).toEqual([
+      'root',
+      'door_1',
+      'door_panel',
+      'train_1',
+      'button_1',
+    ])
+    expect(screen.getByTestId('selection').textContent).toBe('door_1')
+    await waitFor(() => expect(dirty.at(-1)).toBe(true))
+
+    await user.click(screen.getByRole('button', { name: 'Undo' }))
+    const undone = JSON.parse(saveHandlers[0]().text)
+    expect(undone.entities.map((entity: { id: string }) => entity.id)).toEqual([
+      'root',
+      'train_1',
+      'button_1',
+      'door_1',
+      'door_panel',
+    ])
+    expect(screen.getByTestId('selection').textContent).toBe('root')
     await waitFor(() => expect(dirty.at(-1)).toBe(false))
   })
 

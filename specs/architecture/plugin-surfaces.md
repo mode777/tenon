@@ -69,6 +69,13 @@ Purpose: the Exo-facing registration, format frames, shell panels, and scene pan
   stay in the editor. Snapshots include the editor's validation issues so panels show
   generator asset issues parsed by the frame. (`plugin/src/scene/useScenePanelBridge.ts`,
   `plugin/src/scene/panels/useScenePanel.ts`)
+- **Hierarchy drag moves.** The hierarchy panel turns a drop into one `move-entity` command:
+  row edges reorder siblings, the row middle parents, and the root row or empty tree area
+  appends to the scene root. Target validation rejects the dragged subtree and slot-less
+  instances before a command is sent; read-only workspaces disable dragging. The editor
+  remains the writer and owns the history entry and moved-entity selection.
+  (`plugin/src/scene/panels/hierarchy-drag.ts`, `plugin/src/scene/panels/HierarchyPanel.tsx`,
+  `plugin/src/scene/scene-commands.ts`, TD-07, TD-31)
 - **Runtime harness.** The scene/level frame owns the event harness drawer, in-memory
   bindings, event log, and transient transform overrides. It lists the document's public
   events and, in level mode, scene-instance public surfaces. The viewport applies overrides

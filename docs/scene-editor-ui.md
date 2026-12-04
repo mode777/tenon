@@ -36,7 +36,9 @@ scene frame.
 - **Hierarchy & Assets:** the `tenon.scene.hierarchy` primary shell panel. It contains the
   host scene tree and the entity/scene/asset library.
 - **Hierarchy:** the host scene tree. Scene instance internals are not listed; a scene
-  instance is one atomic node. Host attachments appear under their instance.
+  instance is one atomic node. Host attachments appear under their instance. Rows can be
+  dragged to reorder siblings, reparent an entity and its subtree, or unparent to the scene
+  root.
 - **Library:** three tabs in the lower section of the hierarchy panel.
   - **Entities:** concrete definitions from the available schemas. Placing a definition
     from another namespace adds its exact `namespace@version` requirement to the scene.
@@ -84,8 +86,18 @@ scene frame.
 - Place, select, move, rotate, scale, duplicate, and delete host entities.
 - `W`, `E`, and `R` switch the transform mode; `Escape` deselects; delete removes the
   selected entity and its subtree; duplicate remaps IDs inside the copied subtree.
-- Parent an entity from the Inspector panel. A parent that is a scene instance requires
-  one of that scene's declared slots.
+- Parent an entity from the Inspector panel or by dragging its hierarchy row. A parent that
+  is a scene instance requires one of that scene's declared slots; a drag onto an instance
+  uses its first declared slot.
+- Drag a hierarchy row to reorder siblings: the top or bottom edge of a row inserts the
+  dragged entity and its subtree before or after it. Drop on a row's middle to parent under
+  that entity, or drop on the root row or the empty area below the tree to move it to the
+  scene root as the last child. Invalid targets (the root, the dragged entity, its
+  descendants, and slot-less scene instances) show no drop indicator and send no command.
+- Entity order is the hierarchy sibling order and the order stored in the `entities` array.
+  Reordering does not alter transforms, props, promotions, or slots. A reparent keeps the
+  entity's local transform; it does not preserve world placement. One drop is one undo step
+  and selects the moved entity, and a read-only workspace disables dragging.
 - Edits the selected entity's local transform. Rotations are Euler XYZ **degrees** in
   authoring JSON; the viewport converts to radians.
 - An omitted transform or component is identity. Transform is never a schema property.
@@ -130,8 +142,9 @@ execute engine behavior; the runtime remains outside the plugin (TD-33).
 
 Included: project import map, project-wide validation, New Scene, scene/level editing,
 three.js viewport, schema-generated Inspector and Inspection shell panels, entity and scene
-palettes, asset placement, scene instances, direct-child field and event promotions, slots, host
-attachments, input entity refs, undo/redo, and debug expansion.
+palettes, asset placement, hierarchy drag reordering and reparenting, scene instances,
+direct-child field and event promotions, slots, host attachments, input entity refs,
+undo/redo, and debug expansion.
 
 Not included in M2: the events runtime harness (added in M3, TD-33), generator preview and
 cache (added in M4, TD-34), build/bake,

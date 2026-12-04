@@ -41,6 +41,59 @@ panels follow the active scene/level editor.
   internal train entities do not.
   Evidence: `plugin/src/scene/panels/HierarchyPanel.tsx`, `docs/scene-editor-ui.md`.
 
+- `SCENE-ENTITY-ORDER` — Entity array order is sibling display order.
+  The scene format shall treat the order of the `entities` array as the sibling order shown in
+  the hierarchy and carried into the runtime flat list; moving an entity shall reorder only
+  that entity and its subtree entries, without changing transforms, props, promotions, slots,
+  or other entities.
+  Why: reordering needs a stable meaning without adding a format field.
+  Fit: after a move the serialized entity block is reordered, every other field is byte-equal,
+  and the viewport transform is unchanged.
+  Evidence: `plugin/src/core/scene.ts` (`moveEntity`), TD-07.
+
+- `SCENE-HIERARCHY-DRAG-REORDER` — Drag between siblings to reorder.
+  When the user drops a non-root hierarchy row between sibling rows in a writable scene, the
+  scene editor shall move the dragged entity and its subtree to that sibling position under
+  the same parent.
+  Why: sibling order is authoring data and should be editable without hand-editing JSON.
+  Fit: dropping A between B and C yields the sibling order B, A, C and is one undoable edit.
+  Evidence: `plugin/src/scene/panels/HierarchyPanel.tsx`,
+  `plugin/src/scene/panels/hierarchy-drag.ts`, `plugin/src/core/scene.ts` (`moveEntity`).
+
+- `SCENE-HIERARCHY-DRAG-REPARENT` — Drag on a row to parent, on empty space to unparent.
+  When the user drops a non-root hierarchy row on another entity, the scene editor shall
+  reparent the dragged entity and its subtree under that entity; when the user drops it on the
+  scene root row or the empty tree area, the editor shall reparent it to the scene root as the
+  last child.
+  Why: direct hierarchy manipulation is the expected Godot-like workflow and complements the
+  Inspector.
+  Fit: dropping a child on another entity changes its `parent`; dropping it below the tree
+  moves it to the root; dropping on a scene instance requires one of its declared slots.
+  Evidence: `plugin/src/scene/scene-commands.ts` (`move-entity`),
+  `plugin/src/scene/panels/HierarchyPanel.tsx`, `docs/scene-editor-ui.md`.
+
+- `SCENE-HIERARCHY-DRAG-FEEDBACK` — Dragging shows valid targets only.
+  While a writable hierarchy row is dragged, the panel shall show an insertion line before or
+  after the hovered row for sibling positions and a target highlight for parenting, and shall
+  provide no drop action for the root, the dragged entity, its descendants, or a scene instance
+  with no declared slots.
+  Why: drag-and-drop needs unambiguous feedback and must not create cycles or invalid
+  attachments.
+  Fit: hovering an invalid target shows no indicator and dropping it sends no command.
+  Evidence: `plugin/src/scene/panels/hierarchy-drag.ts`,
+  `plugin/src/scene/panels/HierarchyPanel.test.tsx`, `plugin/src/scene/scene.css`.
+
+- `SCENE-HIERARCHY-DRAG-HISTORY` — One drop is one editor edit.
+  The hierarchy panel shall send one `move-entity` command per drop to the active scene/level
+  editor; the editor shall apply it through its reducer and document history, select the moved
+  entity, and remain the only writer.
+  Why: panel edits must be undoable and must not bypass dirty, save, or conflict handling.
+  Fit: one undo restores the previous parent and sibling order; the panel never serializes or
+  saves the document.
+  Evidence: `plugin/src/scene/panels/HierarchyPanel.tsx`,
+  `plugin/src/scene/useScenePanelBridge.ts`, `plugin/src/scene/SceneEditor.test.tsx`, TD-31,
+  TD-32.
+
 - `SCENE-LIBRARY` — Browse entities, scenes, and assets.
   The scene library shall show concrete definitions only, other scene documents that can be
   instanced, and workspace assets; each tab shall support search and refresh.
@@ -165,8 +218,8 @@ panels follow the active scene/level editor.
 ## Sources
 
 - `plugin/src/scene/`
-- `plugin/src/scene/panels/`
-- `plugin/src/core/scene.ts`
+- `plugin/src/scene/panels/` (`hierarchy-drag.ts` for drag targets and move commands)
+- `plugin/src/core/scene.ts` (`moveEntity` and order semantics)
 - `plugin/src/core/history.ts`
 - `docs/scene-editor-ui.md`
 - `docs/technical-decisions.md` TD-07, TD-16, TD-20, TD-21, TD-23, TD-30, TD-31, TD-32

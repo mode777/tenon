@@ -11,3 +11,8 @@ Recurring, project-wide lessons only. Not a session log.
   inner `a` (or use keyboard navigation). Evidence: hosted-shell undo/redo check against Exo
   0.13.0, 2026-11-28; the Edit menu opened but the host click was a no-op, while the shadow
   anchor invoked Undo.
+- jsdom/Testing Library drag events do not deliver pointer coordinates or a usable `DragEvent`.
+  For hierarchy drag tests, dispatch a `MouseEvent` of the drag type with `clientY`, attach
+  `dataTransfer` with `Object.defineProperty`, and pass it through `fireEvent`. Evidence:
+  `plugin/src/scene/panels/HierarchyPanel.test.tsx` (`fireDrag`); without it, `clientY` read as
+  `undefined` and every drop resolved to the row-middle parent zone.

@@ -10,10 +10,12 @@ import {
   composeTransforms,
   createEmptyScene,
   deleteEntity,
+  directChildren,
   duplicateEntity,
   effectiveForType,
   entityProperties,
   expandScene,
+  moveEntity,
   normalizeTransform,
   parseSceneText,
   reachableScenes,
@@ -561,6 +563,104 @@ describe('scene editing', () => {
     })
     const withSlot = addSlot(withInstance.scene, 'button_0', withInstance.id)
     expect(withSlot.slots?.button_0).toEqual({ entity: withInstance.id })
+  })
+
+  it('moves an entity with its subtree to a sibling position', () => {
+    const scene: SceneDocument = {
+      id: 'scene_move',
+      requires: ['basic3d@1.0.0'],
+      root: 'root',
+      entities: [
+        { id: 'root', type: 'basic3d:node' },
+        {
+          id: 'a',
+          type: 'basic3d:node',
+          parent: 'root',
+          transform: { position: [1, 2, 3] },
+        },
+        { id: 'a_child', type: 'basic3d:node', parent: 'a' },
+        { id: 'b', type: 'basic3d:node', parent: 'root' },
+        { id: 'c', type: 'basic3d:node', parent: 'root' },
+      ],
+    }
+    const moved = moveEntity(scene, 'a', 'root', { afterId: 'c' })
+    expect(moved.entities.map((entity) => entity.id)).toEqual([
+      'root',
+      'b',
+      'c',
+      'a',
+      'a_child',
+    ])
+    expect(moved.entities.find((entity) => entity.id === 'a')?.transform).toEqual({
+      position: [1, 2, 3],
+    })
+    expect(scene.entities.map((entity) => entity.id)).toEqual([
+      'root',
+      'a',
+      'a_child',
+      'b',
+      'c',
+    ])
+    expect(moveEntity(scene, 'a', 'root', { beforeId: 'b' })).toBe(scene)
+    expect(moveEntity(scene, 'c', 'root')).toBe(scene)
+  })
+
+  it('reparents without keeping a stale slot and preserves a reordered slot', () => {
+    const scene: SceneDocument = {
+      id: 'scene_slots',
+      requires: ['basic3d@1.0.0'],
+      root: 'root',
+      entities: [
+        { id: 'root', type: 'basic3d:node' },
+        { id: 'train', scene: 'train.scene.json', parent: 'root' },
+        { id: 'first', type: 'basic3d:node', parent: 'train', slot: 'seat_0' },
+        { id: 'second', type: 'basic3d:node', parent: 'train', slot: 'seat_1' },
+        { id: 'door', type: 'basic3d:node', parent: 'root' },
+      ],
+    }
+    const reordered = moveEntity(scene, 'second', 'train', { beforeId: 'first' })
+    expect(reordered.entities.find((entity) => entity.id === 'second')).toMatchObject({
+      parent: 'train',
+      slot: 'seat_1',
+    })
+    expect(directChildren(reordered, 'train').map((entity) => entity.id)).toEqual([
+      'second',
+      'first',
+    ])
+
+    const reparented = moveEntity(reordered, 'second', 'root')
+    expect(reparented.entities.find((entity) => entity.id === 'second')).toMatchObject({
+      parent: 'root',
+    })
+    expect(reparented.entities.find((entity) => entity.id === 'second')?.slot).toBeUndefined()
+    expect(reparented.entities.at(-1)?.id).toBe('second')
+
+    const attached = moveEntity(reordered, 'door', 'train', { slot: 'seat_0' })
+    expect(attached.entities.find((entity) => entity.id === 'door')).toMatchObject({
+      parent: 'train',
+      slot: 'seat_0',
+    })
+  })
+
+  it('rejects invalid entity moves', () => {
+    const scene = createEmptyScene()
+    const parent = addEntity(scene, 'basic3d:node')
+    const child = addEntity(parent.scene, 'basic3d:node', parent.id)
+    expect(() => moveEntity(child.scene, 'root', 'root')).toThrow(
+      'The scene root cannot be moved.',
+    )
+    expect(() => moveEntity(child.scene, parent.id, parent.id)).toThrow(
+      'An entity cannot be its own parent.',
+    )
+    expect(() => moveEntity(child.scene, parent.id, child.id)).toThrow(
+      'The parent would be inside the entity subtree.',
+    )
+    expect(() => moveEntity(child.scene, parent.id, 'root', { beforeId: child.id })).toThrow(
+      `Anchor "${child.id}" is not a child of "root".`,
+    )
+    expect(() => moveEntity(child.scene, parent.id, 'root', { beforeId: parent.id })).toThrow(
+      'An entity cannot be moved relative to itself.',
+    )
   })
 
   it('resolves effective properties from defaults and overrides', () => {

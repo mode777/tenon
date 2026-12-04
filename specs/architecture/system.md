@@ -81,9 +81,10 @@ runtime and build tooling stay outside the plugin.
 4. When the shell requests Save, the frame returns only that document's serialized content.
    The shell performs the write and reports the result, including conflicts.
 5. Scene/level editors publish serialized snapshots on `local/tenon.scene` and apply typed
-   panel commands/intents through the same reducer and history as their own controls. The
-   hierarchy panel also forwards focus/keyboard intents and a workspace-refresh intent. The
-   editor remains the only writer; panels never save or mutate files.
+   panel commands/intents through the same reducer and history as their own controls, including
+   hierarchy drag moves. The hierarchy panel also forwards focus/keyboard intents and a
+   workspace-refresh intent. The editor remains the only writer; panels never save or mutate
+   files.
 6. The scene/level editor's runtime harness derives host-visible events, validates emitted
    payloads, applies editor-local debug bindings, and renders transient transform overrides.
    Bindings, logs, and overrides stay in the frame; they are not saved or added to history.
@@ -158,6 +159,7 @@ runtime and build tooling stay outside the plugin.
 | Every entity has a built-in transform outside `props` | Placement is not schema data; parent transforms compose | TD-20, TD-23 |
 | The plugin is one Exo plugin with per-format frame editors | One consent and shared schema/validation/UI | TD-26, TD-27 |
 | Scene Hierarchy & Assets/Inspector/Inspection are shell panels with a local snapshot/command bridge | Keeps panels shell-owned and the editor the only writer | TD-31 |
+| Scene entity order is the `entities` array order; hierarchy drag moves are editor commands | Reordering needs no new format field and keeps history, selection, and save in the editor | TD-07, TD-31 |
 | Hierarchy & Assets is a primary scene panel; the project hub remains the only project-level primary panel | Gives the tree/library a shell-owned home without consuming viewport width; one primary view is visible at a time | TD-31 |
 | Undo/redo is plugin-owned shared snapshot history; Exo sends id-less intents | Keeps history with the buffer and lets every format editor share one behavior | TD-32 |
 | Event bindings and runtime previews are editor-local, not authoring data | Proves the event contract without making Tenon author behavior or dirtying scenes | TD-09, TD-19, TD-33 |

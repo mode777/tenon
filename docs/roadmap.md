@@ -137,6 +137,7 @@ The sample loads, resolves defaults, and reports errors for deliberately broken 
 - 3D viewport with three.js, React Three Fiber, and drei.
 - Hierarchy & Assets primary shell panel, schema-generated Inspector and Inspection shell panels (secondary and bottom), entity and scene palettes, and asset browser.
 - Place, select, move, rotate, scale, duplicate, and delete entities.
+- Reorder hierarchy siblings and reparent or unparent by dragging; local transforms are kept.
 - Save and reload scene documents through the shell; undo/redo per document.
 - Level mode: the same scene editor with level-only controls.
 - Scene instance node: `scene` reference plus root and promoted property overrides.
@@ -155,10 +156,14 @@ The sample loads, resolves defaults, and reports errors for deliberately broken 
 3. Attach a separate button entity to `button_0`.
 4. Move the train; the button moves with it.
 5. Promote a train property and override it on the instance.
+6. Drag the button between two root children and back onto the train instance, then reorder two
+   root children; each drop is one undo step and keeps the button's local transform.
 
 **Done when**
 
 - Scene entities can be placed, transformed, edited, duplicated, deleted, saved, and reloaded.
+- Hierarchy rows can be dragged to reorder siblings and reparent or unparent; the root cannot
+  be moved and invalid targets are rejected.
 - The Inspector panel is generated from the schema; the palette shows concrete definitions only.
 - A glb in `assets/` can be selected and placed as a mesh instance.
 - Every entity has a transform; omitted transforms are identity.

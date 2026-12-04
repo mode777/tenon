@@ -2094,6 +2094,75 @@ export function setEntityParent(
   return next
 }
 
+/**
+ * Move an entity and its subtree within the scene tree. `beforeId`/`afterId`
+ * anchor the insertion to a direct child of `parentId`; without an anchor the
+ * subtree becomes the last child. A same-position move returns the input.
+ */
+export function moveEntity(
+  scene: SceneDocument,
+  id: string,
+  parentId: string,
+  options: { beforeId?: string; afterId?: string; slot?: string } = {},
+): SceneDocument {
+  const { beforeId, afterId, slot } = options
+  if (id === scene.root) throw new Error('The scene root cannot be moved.')
+  const entity = entityById(scene, id)
+  if (!entity) throw new Error(`Entity "${id}" does not exist.`)
+  const parent = entityById(scene, parentId)
+  if (!parent) throw new Error(`Parent "${parentId}" does not exist.`)
+  if (id === parentId) throw new Error('An entity cannot be its own parent.')
+  if (entitySubtree(scene, id).some((candidate) => candidate.id === parentId)) {
+    throw new Error('The parent would be inside the entity subtree.')
+  }
+  if (beforeId && afterId) throw new Error('A move needs at most one anchor.')
+  const anchorId = beforeId ?? afterId
+  if (anchorId === id) throw new Error('An entity cannot be moved relative to itself.')
+  if (anchorId) {
+    const anchor = entityById(scene, anchorId)
+    if (!anchor) throw new Error(`Anchor "${anchorId}" does not exist.`)
+    if (anchor.parent !== parentId) {
+      throw new Error(`Anchor "${anchorId}" is not a child of "${parentId}".`)
+    }
+  }
+
+  const siblings = directChildren(scene, parentId)
+  const remaining = siblings.filter((sibling) => sibling.id !== id)
+  let insertionIndex = remaining.length
+  if (beforeId) insertionIndex = remaining.findIndex((sibling) => sibling.id === beforeId)
+  else if (afterId) insertionIndex = remaining.findIndex((sibling) => sibling.id === afterId) + 1
+  const currentIndex = siblings.findIndex((sibling) => sibling.id === id)
+  const sameParent = entity.parent === parentId
+  const sameSlot = slot === undefined || slot === entity.slot
+  if (sameParent && sameSlot && currentIndex === insertionIndex) return scene
+
+  const next = cloneJson(scene)
+  const moved = entityById(next, id)!
+  moved.parent = parentId
+  if (sameParent) {
+    if (slot !== undefined) moved.slot = slot
+  } else if (slot) {
+    moved.slot = slot
+  } else {
+    delete moved.slot
+  }
+
+  const movedIds = new Set(entitySubtree(next, id).map((candidate) => candidate.id))
+  const block = next.entities.filter((candidate) => movedIds.has(candidate.id))
+  const rest = next.entities.filter((candidate) => !movedIds.has(candidate.id))
+  let insertAt = rest.length
+  if (beforeId) {
+    insertAt = rest.findIndex((candidate) => candidate.id === beforeId)
+  } else if (afterId) {
+    const anchorIndex = rest.findIndex((candidate) => candidate.id === afterId)
+    insertAt = anchorIndex < 0 ? -1 : anchorIndex + 1
+  }
+  if (insertAt < 0) throw new Error(`Anchor "${anchorId}" does not exist.`)
+  rest.splice(insertAt, 0, ...block)
+  next.entities = rest
+  return next
+}
+
 export function setEntityTransform(
   scene: SceneDocument,
   id: string,

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SceneCommand } from '../scene-commands'
@@ -8,6 +8,43 @@ import { HierarchyPanel } from './HierarchyPanel'
 import { contextFor, levelScene, workspace } from './panel-test-fixtures'
 
 afterEach(cleanup)
+
+function dragData(): DataTransfer {
+  const store = new Map<string, string>()
+  return {
+    effectAllowed: 'none',
+    dropEffect: 'none',
+    setData: (format: string, value: string) => store.set(format, value),
+    getData: (format: string) => store.get(format) ?? '',
+    types: [],
+  } as unknown as DataTransfer
+}
+
+function setRowRect(element: HTMLElement) {
+  element.getBoundingClientRect = () =>
+    ({
+      top: 0,
+      bottom: 20,
+      left: 0,
+      right: 100,
+      width: 100,
+      height: 20,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    }) as DOMRect
+}
+
+function fireDrag(
+  element: Element,
+  type: 'dragstart' | 'dragover' | 'drop',
+  dataTransfer: DataTransfer,
+  clientY = 0,
+) {
+  const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientY })
+  Object.defineProperty(event, 'dataTransfer', { value: dataTransfer })
+  fireEvent(element, event)
+}
 
 function renderPanel(
   options: {
@@ -149,6 +186,91 @@ describe('HierarchyPanel', () => {
     expect(onIntent).not.toHaveBeenCalledWith({ type: 'undo' })
     await user.keyboard('{Control>}s{/Control}')
     expect(onIntent).toHaveBeenCalledWith({ type: 'save' })
+  })
+
+  it('reorders rows by dragging between siblings', () => {
+    const { onCommand } = renderPanel({ selection: 'door_1' })
+    const dragged = screen.getByRole('button', { name: /door_1/ })
+    const target = screen.getByRole('button', { name: /train_1/ })
+    setRowRect(dragged)
+    setRowRect(target)
+    const dataTransfer = dragData()
+
+    fireDrag(dragged, 'dragstart', dataTransfer)
+    fireDrag(target, 'dragover', dataTransfer, 2)
+    expect(target.className).toContain('drop-before')
+    fireDrag(target, 'drop', dataTransfer, 2)
+
+    expect(onCommand).toHaveBeenCalledWith({
+      type: 'move-entity',
+      entityId: 'door_1',
+      parentId: 'root',
+      beforeId: 'train_1',
+    })
+  })
+
+  it('parents on a row middle and unparents on the empty tree area', () => {
+    const { onCommand } = renderPanel({ selection: 'door_1' })
+    const dragged = screen.getByRole('button', { name: /door_1/ })
+    const target = screen.getByRole('button', { name: /train_1/ })
+    setRowRect(dragged)
+    setRowRect(target)
+    const dataTransfer = dragData()
+
+    fireDrag(dragged, 'dragstart', dataTransfer)
+    fireDrag(target, 'dragover', dataTransfer, 10)
+    expect(target.className).toContain('drop-inside')
+    fireDrag(target, 'drop', dataTransfer, 10)
+    expect(onCommand).toHaveBeenCalledWith({
+      type: 'move-entity',
+      entityId: 'door_1',
+      parentId: 'train_1',
+    })
+
+    const attached = screen.getByRole('button', { name: /button_1/ })
+    setRowRect(attached)
+    const tree = screen.getByRole('tree')
+    fireDrag(attached, 'dragstart', dataTransfer)
+    fireDrag(tree, 'dragover', dataTransfer)
+    expect(tree.className).toContain('drop-root')
+    fireDrag(tree, 'drop', dataTransfer)
+    expect(onCommand).toHaveBeenLastCalledWith({
+      type: 'move-entity',
+      entityId: 'button_1',
+      parentId: 'root',
+    })
+  })
+
+  it('rejects invalid drops and shows no target feedback', () => {
+    const { onCommand } = renderPanel({ selection: 'door_1' })
+    const dragged = screen.getByRole('button', { name: /door_1/ })
+    const descendant = screen.getByRole('button', { name: /door_panel/ })
+    setRowRect(dragged)
+    setRowRect(descendant)
+    const dataTransfer = dragData()
+
+    fireDrag(dragged, 'dragstart', dataTransfer)
+    fireDrag(descendant, 'dragover', dataTransfer, 10)
+    expect(descendant.className).not.toContain('drop-inside')
+    fireDrag(descendant, 'drop', dataTransfer, 10)
+
+    expect(onCommand).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: /root/ }).getAttribute('draggable')).toBe('false')
+  })
+
+  it('disables dragging in a read-only workspace', () => {
+    const { onCommand } = renderPanel({ canWrite: false, selection: 'door_1' })
+    const dragged = screen.getByRole('button', { name: /door_1/ })
+    const target = screen.getByRole('button', { name: /train_1/ })
+    setRowRect(dragged)
+    setRowRect(target)
+    const dataTransfer = dragData()
+
+    expect(dragged.getAttribute('draggable')).toBe('false')
+    fireDrag(dragged, 'dragstart', dataTransfer)
+    fireDrag(target, 'dragover', dataTransfer, 10)
+    fireDrag(target, 'drop', dataTransfer, 10)
+    expect(onCommand).not.toHaveBeenCalled()
   })
 
   it('filters definitions and refreshes the workspace', async () => {

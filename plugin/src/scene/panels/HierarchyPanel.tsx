@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import type { ValidationIssue } from '../../core/schema'
 import {
   directChildren,
@@ -15,6 +15,12 @@ import type { LoadedWorkspace } from '../../core/workspace'
 import type { SceneCommand } from '../scene-commands'
 import type { SceneEditorIntent } from '../scene-panel-protocol'
 import { concreteDefinitions, sceneOptions } from '../scene-workspace'
+import {
+  canDropHierarchyEntity,
+  hierarchyDropCommand,
+  hierarchyDropTarget,
+  type HierarchyDropTarget,
+} from './hierarchy-drag'
 
 type SidebarTab = 'entities' | 'scenes' | 'assets'
 
@@ -134,6 +140,83 @@ export function HierarchyPanel({
   const addAsset = (asset: string) =>
     onCommand({ type: 'add-asset', asset, parentId: creationParentId })
 
+  const [drag, setDrag] = useState<{
+    draggedId: string
+    target: HierarchyDropTarget | null
+  } | null>(null)
+  const dragRef = useRef<string | null>(null)
+
+  const finishDrag = () => {
+    dragRef.current = null
+    setDrag(null)
+  }
+
+  const startDrag = (entityId: string, event: DragEvent<HTMLButtonElement>) => {
+    if (!canWrite || entityId === doc.root) return
+    event.stopPropagation()
+    event.dataTransfer.effectAllowed = 'move'
+    event.dataTransfer.setData('text/plain', entityId)
+    dragRef.current = entityId
+    setDrag({ draggedId: entityId, target: null })
+  }
+
+  const dragOverEntity = (entityId: string, event: DragEvent<HTMLButtonElement>) => {
+    const draggedId = dragRef.current
+    if (!draggedId || !canWrite) return
+    event.stopPropagation()
+    const rect = event.currentTarget.getBoundingClientRect()
+    const ratio = rect.height > 0 ? (event.clientY - rect.top) / rect.height : 0.5
+    const target = hierarchyDropTarget(doc, entityId, ratio)
+    if (!canDropHierarchyEntity(doc, context, draggedId, target)) {
+      event.dataTransfer.dropEffect = 'none'
+      setDrag({ draggedId, target: null })
+      return
+    }
+    event.preventDefault()
+    event.dataTransfer.dropEffect = 'move'
+    setDrag({ draggedId, target })
+  }
+
+  const dropOnEntity = (entityId: string, event: DragEvent<HTMLButtonElement>) => {
+    const draggedId = dragRef.current
+    if (!draggedId || !canWrite) return
+    event.stopPropagation()
+    const rect = event.currentTarget.getBoundingClientRect()
+    const ratio = rect.height > 0 ? (event.clientY - rect.top) / rect.height : 0.5
+    const command = hierarchyDropCommand(
+      doc,
+      context,
+      draggedId,
+      hierarchyDropTarget(doc, entityId, ratio),
+    )
+    if (command) {
+      event.preventDefault()
+      onCommand(command)
+    }
+    finishDrag()
+  }
+
+  const dragOverTree = (event: DragEvent<HTMLDivElement>) => {
+    const draggedId = dragRef.current
+    if (!draggedId || !canWrite) return
+    if ((event.target as HTMLElement).closest?.('.scene-tree-row')) return
+    const target: HierarchyDropTarget = { kind: 'root' }
+    if (!canDropHierarchyEntity(doc, context, draggedId, target)) return
+    event.preventDefault()
+    event.dataTransfer.dropEffect = 'move'
+    setDrag({ draggedId, target })
+  }
+
+  const dropOnTree = (event: DragEvent<HTMLDivElement>) => {
+    const draggedId = dragRef.current
+    if (!draggedId || !canWrite) return
+    if ((event.target as HTMLElement).closest?.('.scene-tree-row')) return
+    event.preventDefault()
+    const command = hierarchyDropCommand(doc, context, draggedId, { kind: 'root' })
+    if (command) onCommand(command)
+    finishDrag()
+  }
+
   return (
     <div className="scene-panel-surface scene-hierarchy-frame">
       <section className="scene-panel scene-hierarchy-panel">
@@ -141,18 +224,36 @@ export function HierarchyPanel({
           <h2>Hierarchy</h2>
           <span>{doc.entities.length}</span>
         </div>
-        <div className="scene-tree" role="tree" aria-label="Scene hierarchy">
+        <div
+          className={`scene-tree ${drag?.target?.kind === 'root' ? 'drop-root' : ''}`}
+          role="tree"
+          aria-label="Scene hierarchy"
+          onDragOver={dragOverTree}
+          onDrop={dropOnTree}
+        >
           <HierarchyTree
             scene={doc}
             entityId={doc.root}
             selection={selection}
             issues={validation.issues}
             onSelect={(entityId) => onCommand({ type: 'select', entityId })}
+            canWrite={canWrite}
+            draggedId={drag?.draggedId ?? null}
+            dropTarget={drag?.target ?? null}
+            onDragStart={startDrag}
+            onDragOver={dragOverEntity}
+            onDrop={dropOnEntity}
+            onDragEnd={finishDrag}
           />
           {!entityById(doc, doc.root) && (
             <p className="scene-empty-note">The root entity is missing.</p>
           )}
         </div>
+        {drag && (
+          <p className="scene-drag-hint">
+            Drop on a node to parent · between rows to reorder · below to unparent
+          </p>
+        )}
       </section>
 
       <section className="scene-panel scene-library-panel">
@@ -329,6 +430,13 @@ function HierarchyTree({
   selection,
   issues,
   onSelect,
+  canWrite,
+  draggedId,
+  dropTarget,
+  onDragStart,
+  onDragOver,
+  onDrop,
+  onDragEnd,
   path = [],
 }: {
   scene: SceneDocument
@@ -336,6 +444,13 @@ function HierarchyTree({
   selection: string | null
   issues: ValidationIssue[]
   onSelect: (id: string) => void
+  canWrite: boolean
+  draggedId: string | null
+  dropTarget: HierarchyDropTarget | null
+  onDragStart: (id: string, event: DragEvent<HTMLButtonElement>) => void
+  onDragOver: (id: string, event: DragEvent<HTMLButtonElement>) => void
+  onDrop: (id: string, event: DragEvent<HTMLButtonElement>) => void
+  onDragEnd: () => void
   path?: string[]
 }) {
   if (path.includes(entityId)) return null
@@ -343,12 +458,30 @@ function HierarchyTree({
   if (!entity) return null
   const children = directChildren(scene, entity.id).filter((child) => child.id !== entity.id)
   const entityIssues = issues.filter((issue) => issue.entityId === entity.id)
+  const dropKind =
+    dropTarget && dropTarget.kind !== 'root' && dropTarget.entityId === entity.id
+      ? `drop-${dropTarget.kind}`
+      : ''
   return (
     <div className="scene-tree-node" role="treeitem" aria-selected={selection === entity.id}>
       <button
         type="button"
-        className={`scene-tree-row ${selection === entity.id ? 'selected' : ''}`}
+        className={`scene-tree-row ${selection === entity.id ? 'selected' : ''} ${
+          draggedId === entity.id ? 'dragging' : ''
+        } ${dropKind}`}
+        draggable={canWrite && entity.id !== scene.root}
+        title={
+          canWrite
+            ? entity.id === scene.root
+              ? 'Drop entities here to make them children of the scene root'
+              : 'Drag to reorder or change parent'
+            : undefined
+        }
         onClick={() => onSelect(entity.id)}
+        onDragStart={(event) => onDragStart(entity.id, event)}
+        onDragOver={(event) => onDragOver(entity.id, event)}
+        onDrop={(event) => onDrop(entity.id, event)}
+        onDragEnd={onDragEnd}
       >
         <span className={`scene-tree-icon ${entity.scene ? 'instance' : ''}`}>
           {entity.scene ? '◇' : entity.type?.split(':').at(-1) === 'node' ? '○' : '◆'}
@@ -374,6 +507,13 @@ function HierarchyTree({
               selection={selection}
               issues={issues}
               onSelect={onSelect}
+              canWrite={canWrite}
+              draggedId={draggedId}
+              dropTarget={dropTarget}
+              onDragStart={onDragStart}
+              onDragOver={onDragOver}
+              onDrop={onDrop}
+              onDragEnd={onDragEnd}
               path={[...path, entity.id]}
             />
           ))}

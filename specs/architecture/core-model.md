@@ -61,6 +61,11 @@ format editor. | Code: `plugin/src/core/`
   `generators` envelope. `sceneSurface` derives the public surface; `expandScene` resolves
   instance boundaries for debug display without writing anything. (`plugin/src/core/scene.ts`,
   TD-07, TD-08, TD-10, TD-30)
+- **Scene order and moves.** Scene entity array order is sibling display order and carries into
+  the runtime flat list. `moveEntity` validates the root, parent, anchor, and cycle constraints,
+  moves the dragged subtree as one serialized block, preserves a slot when reordering within a
+  scene instance, and returns the input document for a same-position move. (`plugin/src/core/scene.ts`,
+  TD-07)
 - **Generator assets.** `parseGeneratorGlb` reads the GLB container/JSON chunk and validates
   every `TENON_generator` payload, including optional named presets; `loadGeneratorAssets`
   reads referenced `.glb` bytes and returns a parsed map keyed by normalized path.

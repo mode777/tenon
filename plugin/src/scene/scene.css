@@ -289,6 +289,7 @@ input[type='checkbox'] {
 }
 
 .scene-hierarchy-panel {
+  position: relative;
   flex: 0 1 42%;
   border-bottom: 1px solid var(--exo-border);
 }
@@ -358,6 +359,47 @@ input[type='checkbox'] {
 .scene-tree-row.selected {
   background: var(--exo-selection-bg);
   color: var(--exo-selection-fg);
+}
+
+.scene-tree-row[draggable='true'] {
+  cursor: grab;
+}
+
+.scene-tree-row.dragging {
+  opacity: 0.45;
+}
+
+.scene-tree-row.drop-before {
+  box-shadow: inset 0 2px 0 0 var(--exo-accent);
+}
+
+.scene-tree-row.drop-after {
+  box-shadow: inset 0 -2px 0 0 var(--exo-accent);
+}
+
+.scene-tree-row.drop-inside {
+  background: color-mix(in srgb, var(--exo-accent) 18%, var(--exo-bg));
+  box-shadow: inset 0 0 0 1px var(--exo-accent);
+}
+
+.scene-tree.drop-root {
+  box-shadow: inset 0 0 0 1px var(--exo-accent);
+}
+
+.scene-drag-hint {
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+  left: 8px;
+  z-index: 2;
+  margin: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--exo-border);
+  border-radius: var(--exo-radius);
+  background: var(--exo-surface-raised);
+  color: var(--exo-muted-fg);
+  font-size: 10px;
+  pointer-events: none;
 }
 
 .scene-tree-icon {

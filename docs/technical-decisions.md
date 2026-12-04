@@ -249,6 +249,10 @@ A scene document is an entity tree:
 ```
 
 - Entities are stored as a flat list with `parent` references. The editor renders the tree.
+- Entity list order is sibling display order and carries into the runtime flat entity list.
+  Reordering a hierarchy row moves that entity and its subtree in the array; order has no
+  transform, ownership, behavior, or property semantics. The root cannot be moved, and a
+  parent change keeps the entity's local transform.
 - A scene has one root entity. The root is an entity with a concrete definition, not a scene instance. Every other entity has exactly one parent. Cycles are invalid.
 - Hierarchy expresses parent-child transforms. It is not an ownership or gameplay link.
 - A scene may contain arbitrary-depth hierarchy internally.
@@ -983,6 +987,12 @@ inside the scene editor.
 - The editor publishes serialized snapshots and applies typed panel commands through the
   same reducer as its own controls. Undo, dirty state, conflict handling, and Save stay in
   the editor frame.
+- Hierarchy drag-and-drop is a panel command. Row-edge drops reorder siblings, row-middle
+  drops parent under that entity, and root/empty-space drops append to the scene root. The
+  panel validates targets and shows insertion or parent indicators; the editor applies one
+  `move-entity` command per drop through history and selects the moved entity. Dragging is
+  disabled in a read-only workspace, and a move keeps the entity's local transform rather
+  than preserving world placement.
 - Panels load the workspace read-only for schema, asset, scene, and validation context.
   The editor snapshot is the document source; local events are at-most-once, so a panel
   requests a fresh snapshot on mount and whenever the active editor changes.
