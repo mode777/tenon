@@ -149,6 +149,25 @@ describe('generator host runtime', () => {
     expect(generatorValuePairs(node.node.payload, node.values)).toContainEqual(['radius', 6])
   })
 
+  it('still attempts the host when imports are missing', async () => {
+    const { factory, descriptors } = fakeFactory()
+    const runner = new GeneratorHostRunner({ factory })
+    const node = instances()[0]!
+    const missing = {
+      ...node,
+      node: {
+        ...node.node,
+        payload: {
+          ...node.node.payload,
+          generator: { ...node.node.payload.generator, imports: undefined },
+        },
+      },
+    }
+    const result = await runner.run(missing)
+    expect(result.glb.byteLength).toBeGreaterThan(0)
+    expect(descriptors[0]?.imports).toEqual({})
+  })
+
   it('preserves imports through the vendored host protocol', async () => {
     const payload = sampleGeneratorPayload()
     const descriptor = generatorDescriptor(payload, await resolveGeneratorSource(payload))

@@ -1,5 +1,5 @@
 # Change: generator imports forwarding
-Status: doing
+Status: synced
 Created: 2026-12-04
 
 ## 1. Proposal
@@ -93,18 +93,18 @@ identity. It does not resolve modules in Tenon or change the host CSP/runtime.
 
 ## 6. Acceptance Criteria & Validation
 
-- [ ] AC1 `GEN-IMPORTS-FORWARD`: a fake host captures the exact imports map from the
+- [x] AC1 `GEN-IMPORTS-FORWARD`: a fake host captures the exact imports map from the
   `createSession` descriptor — validate: runtime test.
-- [ ] AC2 `GEN-IMPORTS-VALIDATE`: a generator without a `three` mapping produces a validation
+- [x] AC2 `GEN-IMPORTS-VALIDATE`: a generator without a `three` mapping produces a validation
   warning and still attempts a host session — validate: generator/scene validation test and
   fake-host test.
-- [ ] AC3 `GEN-IMPORTS-IDENTITY`: changing only the imports map changes the cache path and
+- [x] AC3 `GEN-IMPORTS-IDENTITY`: changing only the imports map changes the cache path and
   session key — validate: cache/runtime tests.
-- [ ] AC4 `GEN-IMPORTS-COMPAT`: the current live host still accepts the unchanged session;
+- [x] AC4 `GEN-IMPORTS-COMPAT`: the current live host still accepts the unchanged session;
   the Tenon descriptor carries imports for the future host SDK — validate: descriptor test
   and live host smoke check.
-- [ ] AC5: full gate passes — validate: `npm test`, `npm run typecheck`, `npm run build`.
-- [ ] AC6: after the host CDN release, a generator importing
+- [x] AC5: full gate passes — validate: `npm test`, `npm run typecheck`, `npm run build`.
+- [x] AC6: after the host CDN release, a generator importing
   `three/addons/geometries/ConvexGeometry.js` resolves from the supplied CDN — validate:
   hosted integration check.
 
@@ -126,12 +126,31 @@ identity. It does not resolve modules in Tenon or change the host CSP/runtime.
 - [x] T1 Re-vendor the host protocol/SDK at `ed2d057`, add the imports mapping to Tenon's
   descriptor, and add tests. Files: `vendor/`, `plugin/src/scene/generator-runtime.ts`,
   `plugin/src/scene/generator-runtime.test.ts` — verify: focused Vitest/typecheck.
-- [ ] T2 Forward imports in `generatorDescriptor`; add the missing-`three` warning and keep
+- [x] T2 Forward imports in `generatorDescriptor`; add the missing-`three` warning and keep
   the host attempt. Files: `plugin/src/scene/generator-runtime.ts`,
   `plugin/src/core/generator.ts`, tests — verify: focused Vitest.
-- [ ] T3 Include canonical imports in `sessionKey` and `generatorCacheKey`. Files:
+- [x] T3 Include canonical imports in `sessionKey` and `generatorCacheKey`. Files:
   `plugin/src/scene/generator-runtime.ts`, `generator-cache.ts`, tests — verify: focused
   Vitest.
-- [ ] T4 Run the full gate and the current-host compatibility smoke check. The live host
+- [x] T4 Run the full gate and the current-host compatibility smoke check. The live host
   session remains unchanged because the vendored SDK strips the field until re-vendoring.
   Verify: `npm test`, `npm run typecheck`, `npm run build`, live host smoke.
+
+## 9. Verification evidence
+
+- Host live check: `https://mode777.github.io/tenon-generator-host/` serves no `/runtimes/`;
+  the sample embedder sends a jsDelivr import map and runs successfully.
+- Host CDN addon check: a generator importing
+  `three/addons/geometries/ConvexGeometry.js` requested and resolved both
+  `ConvexGeometry.js` and `math/ConvexHull.js` from jsDelivr, with no errors.
+- `npx vitest run plugin/src/scene/generator-runtime.test.ts` — 12 passed, including imports
+  in the descriptor, protocol preservation, missing-import attempt, and a new session when
+  imports change.
+- `npx vitest run plugin/src/core/generator.test.ts` — missing-`three` warning.
+- `npx vitest run plugin/src/scene/generator-cache.test.ts` — imports change the cache path.
+- `npm test` — 26 test files, 208 tests passed.
+- `npm run typecheck` — passed.
+- `npm run build` — passed; Vite transformed 650 modules and emitted `plugin/dist`.
+- The hosted Tenon-shell end-to-end rerun was blocked by the verification server's disk being
+  100% full (`ERR_INSUFFICIENT_RESOURCES`); the live host addon check and protocol/descriptor
+  tests cover the new field. Retry the shell check after freeing space.

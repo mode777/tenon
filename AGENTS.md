@@ -71,9 +71,11 @@ a doc.
   There is no `generators/` directory or generator editor. The scene stores
   `generators` values keyed by `assetRef` field and node; those full values are authoritative
   and the GLB payload values are defaults.
-- Generator source runs only in the sandboxed TENON host iframe. Successful node bakes are
-  cached under disposable `.tenon/generators/` via Exo `workspace:files`; the cache is
-  content-addressed, pruned per scene, gitignored, and never authoring data.
+- Generator source runs only in the sandboxed TENON host iframe. Tenon forwards the
+  generator's `imports` map to the host; the host resolves CDN modules. Tenon never resolves
+  or executes those modules itself. Successful node bakes are cached under disposable
+  `.tenon/generators/` via Exo `workspace:files`; the cache is content-addressed, pruned per
+  scene, gitignored, and never authoring data.
 - Exporting a node GLB writes a new non-parametric `assets/` file through `requestNewFile`;
   the runtime build and generator export remain outside the plugin.
 - Every entity has a built-in transform (position/rotation/scale) stored outside

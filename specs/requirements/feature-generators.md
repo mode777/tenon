@@ -142,10 +142,10 @@ are later stages.
 
 - `GEN-CACHE-KEY` — Cache identity is content-addressed.
   The system shall derive a cache key from the parsed asset hash, generator node identity,
-  full scene values, generator source hash and runtime, and shall use a filename containing a
-  short hash of that key.
-  Why: a stale cache must never be loaded after a source or value change.
-  Fit: changing a value or replacing the GLB produces a different cache path.
+  full scene values, generator source hash, runtime, and import map, and shall use a filename
+  containing a short hash of that key.
+  Why: a stale cache must never be loaded after a source, value or CDN map change.
+  Fit: changing a value, the GLB or the import map produces a different cache path.
   Evidence: `plugin/src/scene/generator-cache.ts` (`generatorCacheKey`,
   `generatorCachePath`), `plugin/src/scene/generator-cache.test.ts`.
 
@@ -217,6 +217,38 @@ are later stages.
   Fit: targeted grep finds no current old-model references outside the superseded TD-11 note.
   Evidence: TD-34, `AGENTS.md`, `docs/editor-concept.md`, `docs/roadmap.md`, `README.md`.
 
+- `GEN-IMPORTS-FORWARD` — Tenon forwards the generator import map.
+  When a generator node is executed, the system shall include its parsed
+  `generator.imports` map in the host session descriptor.
+  Why: the CDN-only host resolves bare specifiers from this map.
+  Fit: a fake host captures the exact imports map from the descriptor.
+  Evidence: `plugin/src/scene/generator-runtime.ts` (`generatorDescriptor`),
+  `plugin/src/scene/generator-runtime.test.ts`.
+
+- `GEN-IMPORTS-VALIDATE` — Missing or invalid imports are actionable.
+  The system shall report a validation warning when a generator has no usable `three` import
+  mapping or an invalid import entry, and shall still attempt the host run.
+  Why: the host owns the hard CDN failure, while authoring validation should surface the issue.
+  Fit: a generator without `three` shows a warning and still reaches the host.
+  Evidence: `plugin/src/core/generator.ts` (`generator-imports` warning),
+  `plugin/src/core/generator.test.ts`.
+
+- `GEN-IMPORTS-IDENTITY` — Imports participate in cache and session identity.
+  The system shall include a sorted representation of the imports map in the cache key and
+  host session key, so changing the map invalidates the bake and session.
+  Why: the same source can produce different results against different CDN modules.
+  Fit: changing only `generator.imports` yields a different cache path and session.
+  Evidence: `plugin/src/scene/generator-runtime.ts` (`sessionKey`),
+  `plugin/src/scene/generator-cache.ts` (`generatorCacheKey`), tests.
+
+- `GEN-IMPORTS-COMPAT` — The host client preserves imports.
+  The system shall preserve the imports field through the vendored host protocol and SDK so
+  the host receives the map unchanged.
+  Why: the host now requires generator-owned import maps for CDN resolution.
+  Fit: `validateCreateSession` round-trips the exact map and the live host accepts it.
+  Evidence: `vendor/tenon-protocol/`, `vendor/tenon-sdk/`,
+  `plugin/src/scene/generator-runtime.test.ts`.
+
 ## Sources
 
 - `plugin/src/core/generator.ts`
@@ -231,6 +263,8 @@ are later stages.
 - `plugin/src/project-editor/ProjectEditor.tsx`
 - `plugin/src/core/generator.fixtures.ts`
 - `vendor/tenon-sdk/`
+- `vendor/tenon-protocol/`
+- `changes/archive/20261204-0923-change-generator-imports.md`
 - `changes/archive/20261203-1641-change-generator-runtime/01-generator-glb-model.md`
 - `changes/archive/20261203-1641-change-generator-runtime/02-host-preview.md`
 - `changes/archive/20261203-1641-change-generator-runtime/03-tenon-cache.md`

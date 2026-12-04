@@ -36,7 +36,8 @@ runtime and build tooling stay outside the plugin.
   fallback; the scene stores the per-entity values. (`feature-generators.md`)
 - Generator execution uses the vendored TENON Generator Host SDK and the live demo host by
   default. The host is on a separate opaque-origin iframe; Tenon never executes generator
-  source in its own frame. (`vendor/VENDORED.md`, TD-34)
+  source in its own frame. The generator's `imports` map is forwarded to the host, which
+  resolves CDN modules; Tenon does not resolve them. (`vendor/VENDORED.md`, TD-34)
 - Generator nodes auto-run on scene open without a consent prompt; the host sandbox is the
   execution boundary. This is a deliberate deviation from the extension's explicit-action
   rule and is documented in TD-34.
@@ -57,7 +58,7 @@ runtime and build tooling stay outside the plugin.
 | Controller | Register file editors, panels, and commands; complete registration | SDK, manifest | `plugin/src/controller.ts` |
 | Core model | Parse and serialize schema/project/scene JSON; resolve imports; compose definitions; validate; derive scene surfaces and debug expansion; load workspace; shared per-document history | SDK types only at the workspace edge | `plugin/src/core/`, [core model](core-model.md) |
 | Generator model | Parse `TENON_generator` from referenced GLBs; validate payload, parameters, and node identity; load generator assets; validate scene generator values | Core model, SDK binary reads | `plugin/src/core/generator.ts`, `generator-assets.ts` |
-| Generator runtime | Resolve scene generator instances; read/write the content-addressed `.tenon` cache; run the host with source/hash/values; queue runs; load GLB previews; export a ready node; own sessions and disposal | Generator model, Exo workspace files, `@tenon/sdk`, three.js | `plugin/src/scene/generator-runtime.ts`, `generator-cache.ts`, `generator-preview.ts`, `generator-instances.ts`, `GeneratorDrawer.tsx` |
+| Generator runtime | Resolve scene generator instances; read/write the content-addressed `.tenon` cache; run the host with source/hash/imports/values; queue runs; load GLB previews; export a ready node; own sessions and disposal | Generator model, Exo workspace files, `@tenon/sdk`, three.js | `plugin/src/scene/generator-runtime.ts`, `generator-cache.ts`, `generator-preview.ts`, `generator-instances.ts`, `GeneratorDrawer.tsx` |
 | Project hub | List schemas/scenes/levels; New Schema and New Scene actions; open project settings | SDK view client, core templates | `plugin/src/project/` |
 | Project editor | Edit `project.json` import map; project-wide schema/scene validation; build readiness | Core project/schema/scene | `plugin/src/project-editor/` |
 | Schema editor | Author one schema bundle: identity, imports, definitions, composition, fields, enums, events, effective view, validation | Core schema | `plugin/src/schema/` |

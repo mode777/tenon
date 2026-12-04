@@ -175,7 +175,8 @@ no separate generator definition file and no generator editor (TD-34).
   authoritative full maps; the payload values are defaults.
 - The scene editor shows each node's descriptor-driven parameter form, runs it through the
   sandboxed TENON host, replaces only the matching node's baked children, and keeps the baked
-  fallback when a run fails.
+  fallback when a run fails. The GLB's `generator.imports` map is forwarded to the host, which
+  loads the CDN modules; Tenon does not resolve them.
 - Successful bakes are cached under disposable `.tenon/generators/`. The cache is read before
   the host, pruned per scene, gitignored, and safe to delete.
 - A node GLB can be exported as a normal non-parametric `assets/` GLB. The export has no

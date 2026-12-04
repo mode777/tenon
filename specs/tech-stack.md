@@ -10,8 +10,9 @@
 - **Generator host SDK:** vendored `@tenon/sdk`, `@tenon/protocol`, and
   `@tenon/output-validator` 0.0.0 in `../vendor/` at TENON host commit `ed2d057`. The live host
   entry defaults to `https://mode777.github.io/tenon-generator-host/v1/embed.html`.
-- **Generator runtime:** pinned three.js `0.180.0` and ABI `tenon-generator-v1` in the host;
-  returned GLBs are rendered by the plugin's three.js `0.187`.
+- **Generator runtime:** the host is CDN-import-map driven. The generator supplies
+  `generator.imports` (absolute HTTPS URLs) and the host serves no local three runtime; the
+  returned GLB is rendered by the plugin's three.js `0.187`.
 - **Host:** Exo editor shell. The plugin manifest declares `engines.exo: ">=0.14.0"` for
   general workspace file operations and companion panels. Shell menu and palette Undo/Redo
   require Exo 0.13.0+; frame controls and shortcuts remain the fallback.
@@ -26,7 +27,7 @@
 
 - **Install:** `npm install`
 - **Dev server:** `npm run dev` — Vite on `http://localhost:5175`
-- **Test all:** `npm test` — runs the plugin Vitest suite (26 files, 204 tests at the time
+- **Test all:** `npm test` — runs the plugin Vitest suite (26 files, 208 tests at the time
   of this baseline)
 - **Test one:** from `plugin/`, `npx vitest run <test-file>`
 - **Typecheck:** `npm run typecheck` — `tsc --noEmit`

@@ -1061,12 +1061,15 @@ superseded.
   and relies on the host's opaque-origin sandbox.
 - The host SDK is vendored at TENON host commit `ed2d057`. The default host is
   `https://mode777.github.io/tenon-generator-host/v1/embed.html`; the scene editor accepts a
-  configurable URL. The host pins three `0.180.0`; the returned GLB is rendered by Tenon's
-  `0.187`. Source never executes in the plugin frame.
+  configurable URL. The host is CDN-import-map driven: Tenon forwards the generator's
+  `imports` map, the host resolves modules from those HTTPS URLs, and no local three runtime
+  is served. The returned GLB is rendered by Tenon's three.js `0.187`. Source never executes in
+  the plugin frame.
 - Successful bakes are cached under
   `.tenon/generators/<scene>/<entity>-<field>-<node>-<hash>.glb` using the Exo
   `workspace:files` permission. The key covers the asset hash, node identity, values, source
-  hash and runtime; cache is read before the host, written on success, and pruned per scene.
+  hash, runtime and import map; cache is read before the host, written on success, and pruned
+  per scene.
   The cache is subject to Exo's 8 MiB per-write and 64 MiB session limits; failures are
   non-blocking. `.tenon/` is disposable and gitignored.
 - A cached or generated node GLB can be exported as a normal non-parametric `assets/` GLB
