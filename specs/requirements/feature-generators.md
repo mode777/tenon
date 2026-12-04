@@ -96,6 +96,20 @@ are later stages.
   Evidence: `plugin/src/scene/generator-preview.ts` (`applyGeneratorPreviews`),
   `plugin/src/scene/Viewport.tsx`, `plugin/src/scene/generator-preview.test.ts`.
 
+- `GEN-NESTED-PREVIEW` — Referenced scenes preview their generators.
+  When a scene instance references a scene containing generator-enabled entities, the system
+  shall resolve those nodes from the referenced scene's stored values, read a matching cache
+  entry or execute them through the host, and render the result inside the instance without
+  exposing the internals as editable.
+  Why: composition must preserve parametric assets, and the baked GLB subtree is only a
+  fallback.
+  Fit: a level instances a scene with a non-default generator value and shows the generated or
+  cached mesh; the level cannot edit or serialize the referenced values.
+  Evidence: `plugin/src/scene/generator-instances.ts` (`reachableScenes` resolution),
+  `plugin/src/scene/SceneEditor.tsx` (`editableGeneratorInstances`),
+  `plugin/src/scene/Viewport.tsx` (`generatorPreviewGroupKey`),
+  `plugin/src/scene/SceneEditor.test.tsx`.
+
 - `GEN-HOST-PARAMS` — Parameters are edited in the scene editor.
   When an entity with a generator-enabled asset is selected, the system shall show each
   generator node's descriptor-driven parameter form; an edit shall update the scene
@@ -190,13 +204,16 @@ are later stages.
   `plugin/src/scene/generator-runtime.ts`, delegated Exo-shell check.
 
 - `GEN-CACHE-PRUNE` — Stale scene entries are removable.
-  The system shall prune cache files for the open scene that are not referenced by the current
-  node keys when safe to do so, and shall surface `too-large`/`quota-exceeded` failures without
-  blocking the preview.
+  The system shall prune cache files for each scene that owns resolved generator nodes,
+  including scenes reached through a scene instance, when they are not referenced by the
+  current node keys for that scene, and shall surface `too-large`/`quota-exceeded` failures
+  without blocking the preview.
   Why: Exo gives each plugin a 64 MiB session budget and old variants are disposable.
-  Fit: old value variants disappear; a quota failure still leaves a working preview.
+  Fit: old value variants disappear from open and referenced scenes; a quota failure still
+  leaves a working preview.
   Evidence: `plugin/src/scene/generator-cache.ts` (`prune`),
-  `plugin/src/scene/generator-cache.test.ts`.
+  `plugin/src/scene/generator-runtime.ts` (`useGeneratorRuntime`),
+  `plugin/src/scene/generator-cache.test.ts`, `plugin/src/scene/generator-runtime.test.ts`.
 
 - `GEN-CACHE-DEGRADE` — Cache is optional.
   If the shell lacks `workspace:files`, the workspace is read-only, or cache storage fails, the
@@ -289,6 +306,7 @@ are later stages.
 - `vendor/tenon-protocol/`
 - `changes/archive/20261204-0923-change-generator-imports.md`
 - `changes/archive/20261204-1155-bugfix-generator-parameter-presets.md`
+- `changes/archive/20261204-1304-bugfix-nested-scene-generators.md`
 - `changes/archive/20261203-1641-change-generator-runtime/01-generator-glb-model.md`
 - `changes/archive/20261203-1641-change-generator-runtime/02-host-preview.md`
 - `changes/archive/20261203-1641-change-generator-runtime/03-tenon-cache.md`

@@ -9,6 +9,7 @@ import {
 import {
   effectiveForType,
   normalizeScenePath,
+  reachableScenes,
   resolveScenePath,
   sceneWorkspacePath,
   type SceneDocument,
@@ -18,10 +19,11 @@ import {
 } from '../core/scene'
 
 export interface ResolvedGeneratorNode {
-  /** Stable UI/runtime key within the open scene. */
+  /** Stable UI/runtime key within the open scene. Nested keys include the scene path. */
   key: string
   entityId: string
   field: string
+  /** Scene document that owns the entity and its generator values. */
   scenePath: string
   assetPath: string
   asset: ParsedGeneratorAsset
@@ -29,6 +31,17 @@ export interface ResolvedGeneratorNode {
   entry?: SceneGeneratorNode
   values: Record<string, GeneratorScalar>
   issues: ValidationIssue[]
+  /** True when the node belongs to a scene referenced by the open document. */
+  nested: boolean
+}
+
+/** Group previews by the entity that owns them; nested scenes may reuse entity IDs. */
+export function generatorPreviewGroupKey(
+  scenePath: string,
+  entityId: string,
+  nested: boolean,
+): string {
+  return nested ? `${scenePath}#${entityId}` : entityId
 }
 
 function findEntry(
@@ -47,9 +60,12 @@ export function resolveEntityGeneratorInstances(
   entity: SceneEntity,
   document: SceneDocument,
   context: SceneValidationContext,
+  documentPath?: string,
 ): ResolvedGeneratorNode[] {
   if (!entity.type || entity.scene) return []
-  const scenePath = sceneWorkspacePath(document, context) ?? ''
+  const scenePath = normalizeScenePath(
+    documentPath ?? sceneWorkspacePath(document, context) ?? '',
+  )
   const effective = effectiveForType(entity.type, context)
   if (effective.issues.length > 0) return []
   const assetFields = effective.fields.filter((field) => field.field.type === 'assetRef')
@@ -77,6 +93,7 @@ export function resolveEntityGeneratorInstances(
         ...(entry === undefined ? {} : { entry }),
         values: result.values,
         issues: [...asset.issues, ...result.issues],
+        nested: false,
       })
     }
   }
@@ -87,9 +104,28 @@ export function resolveSceneGeneratorInstances(
   document: SceneDocument,
   context: SceneValidationContext,
 ): ResolvedGeneratorNode[] {
-  return document.entities.flatMap((entity) =>
-    resolveEntityGeneratorInstances(entity, document, context),
+  const rootPath = normalizeScenePath(
+    sceneWorkspacePath(document, context) ?? document.id,
   )
+  const resolved: ResolvedGeneratorNode[] = []
+  const seen = new Set<string>()
+  for (const entry of reachableScenes(document, context.scenes, rootPath)) {
+    const nested = entry.path !== rootPath
+    for (const entity of entry.scene.entities) {
+      for (const node of resolveEntityGeneratorInstances(
+        entity,
+        entry.scene,
+        context,
+        entry.path,
+      )) {
+        const key = nested ? `${entry.path}:${node.key}` : node.key
+        if (seen.has(key)) continue
+        seen.add(key)
+        resolved.push({ ...node, key, nested })
+      }
+    }
+  }
+  return resolved
 }
 
 export function generatorNodeByKey(

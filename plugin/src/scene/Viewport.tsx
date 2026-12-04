@@ -18,6 +18,7 @@ import {
   type SceneValidationContext,
 } from '../core/scene'
 import { runtimeEntityKey } from './runtime-harness'
+import { generatorPreviewGroupKey } from './generator-instances'
 import {
   applyGeneratorPreviews,
   tagGeneratorNodeIndices,
@@ -342,6 +343,11 @@ function EntityNode({
     event.stopPropagation()
     onSelect(entity.id)
   }
+  const previewKey = generatorPreviewGroupKey(
+    sceneWorkspacePath(document, context) ?? '',
+    entity.id,
+    document !== hostDocument,
+  )
   const visual = (
     <EntityVisual
       entity={entity}
@@ -350,7 +356,7 @@ function EntityNode({
       selected={selected}
       muted={readOnly}
       client={client}
-      generatorPreviews={document === hostDocument ? generatorPreviews?.[entity.id] : undefined}
+      generatorPreviews={generatorPreviews?.[previewKey]}
     />
   )
 

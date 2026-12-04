@@ -5,7 +5,10 @@ import { validateGlb } from '@tenon/output-validator'
 import type { GeneratorDescriptor, ValuePair } from '@tenon/protocol'
 import { sortedGeneratorImports, type GeneratorPayload, type GeneratorScalar } from '../core/generator'
 import { sha256Hex } from '../core/hash'
-import type { ResolvedGeneratorNode } from './generator-instances'
+import {
+  generatorPreviewGroupKey,
+  type ResolvedGeneratorNode,
+} from './generator-instances'
 import type { GeneratorCache } from './generator-cache'
 import { loadGeneratorPreview, type GeneratorPreview } from './generator-preview'
 
@@ -268,6 +271,7 @@ export class GeneratorHostRunner {
 
 function signatureOf(node: ResolvedGeneratorNode): string {
   return JSON.stringify({
+    key: node.key,
     assetPath: node.assetPath,
     node: node.node.index,
     source: node.node.payload.generator.sha256 ?? '',
@@ -276,19 +280,24 @@ function signatureOf(node: ResolvedGeneratorNode): string {
   })
 }
 
+function previewKey(node: ResolvedGeneratorNode): string {
+  return generatorPreviewGroupKey(node.scenePath, node.entityId, node.nested)
+}
+
 function withoutPreview(
   previews: Record<string, GeneratorPreview[]>,
   node: ResolvedGeneratorNode,
 ): Record<string, GeneratorPreview[]> {
-  const list = (previews[node.entityId] ?? []).filter(
+  const key = previewKey(node)
+  const list = (previews[key] ?? []).filter(
     (preview) => !(preview.field === node.field && preview.node === node.node.index),
   )
   if (list.length === 0) {
     const next = { ...previews }
-    delete next[node.entityId]
+    delete next[key]
     return next
   }
-  return { ...previews, [node.entityId]: list }
+  return { ...previews, [key]: list }
 }
 
 function withPreview(
@@ -297,12 +306,13 @@ function withPreview(
   object: THREE.Object3D,
   glb: ArrayBuffer,
 ): Record<string, GeneratorPreview[]> {
-  const list = (previews[node.entityId] ?? []).filter(
+  const key = previewKey(node)
+  const list = (previews[key] ?? []).filter(
     (preview) => !(preview.field === node.field && preview.node === node.node.index),
   )
   return {
     ...previews,
-    [node.entityId]: [...list, { field: node.field, node: node.node.index, object, glb }],
+    [key]: [...list, { field: node.field, node: node.node.index, object, glb }],
   }
 }
 
@@ -340,6 +350,7 @@ export function useGeneratorRuntime(options: GeneratorRuntimeOptions): Generator
   }, [options.hostUrl, options.factory])
 
   const instanceSignature = options.instances.map(signatureOf).join('\n')
+  const instanceSceneKey = options.instances.map((node) => node.scenePath).join('\n')
 
   useEffect(() => {
     const runner = runnerRef.current
@@ -447,10 +458,18 @@ export function useGeneratorRuntime(options: GeneratorRuntimeOptions): Generator
 
   useEffect(() => {
     const cache = options.cache
-    const scenePath = options.instances[0]?.scenePath
-    if (!cache || !scenePath) return
-    void cache.prune(scenePath, options.instances).catch(() => undefined)
-  }, [instanceSignature, options.cache])
+    if (!cache || options.instances.length === 0) return
+    const byScene = new Map<string, ResolvedGeneratorNode[]>()
+    for (const node of options.instances) {
+      if (!node.scenePath) continue
+      const nodes = byScene.get(node.scenePath) ?? []
+      nodes.push(node)
+      byScene.set(node.scenePath, nodes)
+    }
+    for (const [scenePath, nodes] of byScene) {
+      void cache.prune(scenePath, nodes).catch(() => undefined)
+    }
+  }, [instanceSignature, instanceSceneKey, options.cache])
 
   return {
     previews,

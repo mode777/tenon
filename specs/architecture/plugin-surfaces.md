@@ -76,23 +76,28 @@ Purpose: the Exo-facing registration, format frames, shell panels, and scene pan
   (`plugin/src/scene/runtime-harness.ts`, `plugin/src/scene/RuntimeHarness.tsx`, TD-33)
 - **Generator asset loading.** The scene and project editors read referenced `.glb` assets
   through binary `readFile`, parse `TENON_generator` payloads, and feed the parsed map into
-  validation. The scene frame includes generator issues in the snapshot; the Inspection panel
-  renders the snapshot issues instead of re-reading assets.
-  (`plugin/src/core/generator-assets.ts`, `plugin/src/scene/SceneEditor.tsx`,
-  `plugin/src/project-editor/ProjectEditor.tsx`, `feature-generators.md`)
+  validation. The scene editor scans the open document and its reachable scene references;
+  the project editor scans every workspace scene. The scene frame includes generator issues
+  in the snapshot; the Inspection panel renders the snapshot issues instead of re-reading
+  assets. (`plugin/src/core/generator-assets.ts`, `plugin/src/core/scene.ts`,
+  `plugin/src/scene/SceneEditor.tsx`, `plugin/src/project-editor/ProjectEditor.tsx`,
+  `feature-generators.md`)
 - **Generator runtime.** The scene frame owns the host client, sessions, run queue, cache, and
-  preview objects. A `Generators` toolbar drawer shows descriptor controls and status for the
-  selected entity. Selecting an enum value that matches a `parameters.presets` key applies the
-  preset's valid partial values and preserves unmentioned controls; reset clears the node
-  override and restores the baked payload values. Auto-run and value changes read a
-  content-addressed `.tenon` entry first; on a miss they use the vendored host SDK and write
-  the cache. The descriptor includes the generator's CDN import map; the host resolves
-  modules. The returned GLB is attached under the matching generator node in the viewport.
-  Cache failures degrade to host-only preview. A ready node's Export GLB action passes the
-  cached/host bytes to `requestNewFile`; the shell owns the dialog and write.
-  (`plugin/src/scene/generator-runtime.ts`, `generator-cache.ts`,
-  `plugin/src/scene/GeneratorDrawer.tsx`, `plugin/src/scene/SceneEditor.tsx`,
-  `plugin/src/scene/Viewport.tsx`)
+  preview objects. It resolves nodes from the open document and its reachable scene
+  references, using each owning scene's values; previews are keyed by owning scene and entity
+  so instance internals can preview without exposing edits. A `Generators` toolbar drawer
+  shows descriptor controls and status for the selected open-document entity only. Selecting
+  an enum value that matches a `parameters.presets` key applies the preset's valid partial
+  values and preserves unmentioned controls; reset clears the node override and restores the
+  baked payload values. Auto-run and value changes read a content-addressed `.tenon` entry
+  first; on a miss they use the vendored host SDK and write the cache, pruning per owning
+  scene. The descriptor includes the generator's CDN import map; the host resolves modules.
+  The returned GLB is attached under the matching generator node in the viewport, including
+  inside a scene instance. Cache failures degrade to host-only preview. A ready
+  open-document node's Export GLB action passes the cached/host bytes to `requestNewFile`; the
+  shell owns the dialog and write. (`plugin/src/scene/generator-runtime.ts`,
+  `generator-instances.ts`, `generator-cache.ts`, `plugin/src/scene/GeneratorDrawer.tsx`,
+  `plugin/src/scene/SceneEditor.tsx`, `plugin/src/scene/Viewport.tsx`)
 - **At-most-once local events.** Panels request a fresh snapshot on mount and when the active
   editor changes; they never assume every intermediate snapshot arrived. A panel shows an
   empty state when no Tenon scene/level editor is active. (TD-31)

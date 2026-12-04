@@ -16,6 +16,7 @@ import {
   expandScene,
   normalizeTransform,
   parseSceneText,
+  reachableScenes,
   referenceEscapesWorkspace,
   resolveScenePath,
   sceneSurface,
@@ -295,6 +296,32 @@ describe('external references', () => {
     expect(resolveScenePath('../assets/cube.glb', scenePath)).toBe('/assets/cube.glb')
     expect(referenceEscapesWorkspace('../assets/cube.glb', scenePath)).toBe(false)
     expect(referenceEscapesWorkspace('../../assets/cube.glb', scenePath)).toBe(true)
+  })
+
+  it('collects reachable scene documents once and stops at cycles', () => {
+    const train = trainScene()
+    const level = levelScene()
+    const cyclicTrain: SceneDocument = {
+      ...train,
+      entities: [
+        ...train.entities,
+        {
+          id: 'level_back',
+          scene: '../levels/level01.scene.json',
+          parent: 'root',
+        },
+      ],
+    }
+    const scenes = {
+      '/scenes/train.scene.json': cyclicTrain,
+      '/levels/level01.scene.json': level,
+    }
+
+    expect(
+      reachableScenes(level, scenes, '/levels/level01.scene.json').map(
+        (entry) => entry.path,
+      ),
+    ).toEqual(['/levels/level01.scene.json', '/scenes/train.scene.json'])
   })
 
   it('validates scene-relative asset and scene references', () => {

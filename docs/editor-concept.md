@@ -178,11 +178,15 @@ no separate generator definition file and no generator editor (TD-34).
   sandboxed TENON host, replaces only the matching node's baked children, and keeps the baked
   fallback when a run fails. The GLB's `generator.imports` map is forwarded to the host, which
   loads the CDN modules; Tenon does not resolve them.
+- Generator resolution follows scene references. An instance previews generator nodes owned by
+  its referenced scene using that scene's stored values. Referenced internals stay read-only
+  and are not offered in the Generators drawer; per-instance overrides are not supported.
 - Presets are partial value maps keyed by an enum value. Selecting a preset key applies its
   valid values and preserves parameters it does not mention; later individual edits stand.
   Reset restores the payload's baked `parameters.values`, not the last preset.
 - Successful bakes are cached under disposable `.tenon/generators/`. The cache is read before
-  the host, pruned per scene, gitignored, and safe to delete.
+  the host, pruned per owning scene (including referenced scenes), gitignored, and safe to
+  delete.
 - A node GLB can be exported as a normal non-parametric `assets/` GLB. The export has no
   generator extension.
 - At build time the generator is baked to a static mesh for the runtime; the runtime loads

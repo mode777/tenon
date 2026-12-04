@@ -108,9 +108,10 @@ frame controls and shortcuts remain the fallback for older shells.
 The generator runtime is implemented through viewport preview, a disposable `.tenon` cache,
 and export: referenced generator-enabled GLBs are parsed and validated, the scene stores
 per-entity/per-`assetRef`/per-node values, the scene frame executes nodes through the live
-TENON host sandbox using the generator-owned CDN import map, the Generators drawer edits
-parameters and re-bakes, successful node GLBs are cached and reloaded before the host, and a
-ready node can be exported as a normal non-parametric GLB. The M2 example workspace demonstrates the full path. Build and runtime
+TENON host sandbox using the generator-owned CDN import map, including nodes owned by scenes
+reached through scene instances, the Generators drawer edits parameters and re-bakes,
+successful node GLBs are cached and reloaded before the host, and a ready node can be exported
+as a normal non-parametric GLB. The M2 example workspace demonstrates the full path. Build and runtime
 bake remain planned. M5 (lightmaps) and M6 (1.0 evaluation) remain design-only. Do not
 describe their behavior as current.
 

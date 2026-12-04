@@ -7,7 +7,10 @@ import { validateCreateSession, type GeneratorDescriptor, type ValuePair } from 
 import { parseGeneratorGlb } from '../core/generator'
 import { makeGeneratorGlb, sampleGeneratorPayload } from '../core/generator.fixtures'
 import type { SceneDocument, SceneValidationContext } from '../core/scene'
-import { resolveSceneGeneratorInstances } from './generator-instances'
+import {
+  resolveSceneGeneratorInstances,
+  type ResolvedGeneratorNode,
+} from './generator-instances'
 import type { GeneratorCache } from './generator-cache'
 import {
   GeneratorHostRunner,
@@ -62,6 +65,29 @@ function instances() {
   const ctx = context()
   ctx.scenes['/scenes/generator.scene.json'] = doc
   return resolveSceneGeneratorInstances(doc, ctx)
+}
+
+function nestedInstances(): ResolvedGeneratorNode[] {
+  const target = scene()
+  const level: SceneDocument = {
+    id: 'scene_level',
+    requires: ['basic3d@1.0.0'],
+    root: 'root',
+    entities: [
+      { id: 'root', type: 'basic3d:node' },
+      {
+        id: 'ring',
+        type: 'basic3d:mesh',
+        parent: 'root',
+        props: { mesh: '/assets/ring.glb' },
+      },
+      { id: 'generator_scene', scene: '/scenes/generator.scene.json', parent: 'root' },
+    ],
+  }
+  const ctx = context()
+  ctx.scenes['/scenes/generator.scene.json'] = target
+  ctx.scenes['/levels/level01.scene.json'] = level
+  return resolveSceneGeneratorInstances(level, ctx)
 }
 
 function fakeFactory(onRun?: (values: ValuePair[]) => void) {
@@ -291,6 +317,39 @@ describe('generator host runtime', () => {
     expect(reads).toHaveBeenCalled()
     expect(writes).not.toHaveBeenCalled()
     expect(prunes).toHaveBeenCalled()
+  })
+
+  it('prunes the cache for each scene that owns resolved nodes', async () => {
+    const { factory } = fakeFactory()
+    const { cache, prunes } = fakeCache()
+    const { result } = renderHook(() =>
+      useGeneratorRuntime({ instances: nestedInstances(), factory, cache }),
+    )
+    await waitFor(() =>
+      expect(result.current.statuses['/scenes/generator.scene.json:ring:mesh:0']?.state).toBe(
+        'ready',
+      ),
+    )
+    await waitFor(() => {
+      expect(prunes.mock.calls.map((call) => call[0])).toEqual(
+        expect.arrayContaining([
+          '/levels/level01.scene.json',
+          '/scenes/generator.scene.json',
+        ]),
+      )
+    })
+    const hostPrune = prunes.mock.calls.find(
+      (call) => call[0] === '/levels/level01.scene.json',
+    )!
+    const nestedPrune = prunes.mock.calls.find(
+      (call) => call[0] === '/scenes/generator.scene.json',
+    )!
+    expect(
+      hostPrune[1].every((node: ResolvedGeneratorNode) => !node.nested),
+    ).toBe(true)
+    expect(
+      nestedPrune[1].every((node: ResolvedGeneratorNode) => node.nested),
+    ).toBe(true)
   })
 
   it('writes a cache entry after a host run and reports it', async () => {

@@ -25,6 +25,7 @@ function instance(): ResolvedGeneratorNode {
     node: asset.nodes[0]!,
     values: { ...payload.parameters.values },
     issues: [],
+    nested: false,
   }
 }
 

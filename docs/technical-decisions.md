@@ -1060,6 +1060,11 @@ superseded.
   keeps the baked subtree on failure. Generator nodes auto-run on scene open without a
   consent prompt; this is a deliberate deviation from the extension's explicit-action rule
   and relies on the host's opaque-origin sandbox.
+- Generator resolution follows scene references. When a scene instance references a scene
+  whose entities carry generator values, the editor resolves those nodes from the referenced
+  document, reads or runs them, and previews the result inside the instance. Referenced
+  internals stay read-only, are not listed in the Generators drawer, and never accept
+  per-instance overrides.
 - The host SDK is vendored at TENON host commit `ed2d057`. The default host is
   `https://mode777.github.io/tenon-generator-host/v1/embed.html`; the scene editor accepts a
   configurable URL. The host is CDN-import-map driven: Tenon forwards the generator's
@@ -1070,7 +1075,7 @@ superseded.
   `.tenon/generators/<scene>/<entity>-<field>-<node>-<hash>.glb` using the Exo
   `workspace:files` permission. The key covers the asset hash, node identity, values, source
   hash, runtime and import map; cache is read before the host, written on success, and pruned
-  per scene.
+  per owning scene, including scenes reached through a scene instance.
   The cache is subject to Exo's 8 MiB per-write and 64 MiB session limits; failures are
   non-blocking. `.tenon/` is disposable and gitignored.
 - A cached or generated node GLB can be exported as a normal non-parametric `assets/` GLB

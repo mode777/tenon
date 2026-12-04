@@ -8,6 +8,7 @@ import {
   entityById,
   normalizeScenePath,
   parseSceneText,
+  reachableScenes,
   sceneFileName,
   sceneToText,
   setEntityTransform,
@@ -21,10 +22,18 @@ import { loadWorkspace } from '../core/workspace'
 import { generatorAssetPaths, loadGeneratorAssets } from '../core/generator-assets'
 import type { ParsedGeneratorAsset } from '../core/generator'
 import { applySceneCommand, type SceneCommand } from './scene-commands'
-import { sceneValidationContext } from './scene-workspace'
+import { sceneFromWorkspace, sceneValidationContext } from './scene-workspace'
 import { useScenePanelBridge } from './useScenePanelBridge'
-import { resolveSceneGeneratorInstances, type ResolvedGeneratorNode } from './generator-instances'
-import { useGeneratorRuntime, type HostClientFactory } from './generator-runtime'
+import {
+  generatorPreviewGroupKey,
+  resolveSceneGeneratorInstances,
+  type ResolvedGeneratorNode,
+} from './generator-instances'
+import {
+  useGeneratorRuntime,
+  type GeneratorRunStatus,
+  type HostClientFactory,
+} from './generator-runtime'
 import { ExoGeneratorCache } from './generator-cache'
 import { GeneratorDrawer } from './GeneratorDrawer'
 import type { GeneratorScalar } from '../core/generator'
@@ -120,11 +129,15 @@ export function SceneEditor({
   docRef.current = doc
   dirtyRef.current = dirty
 
-  const generatorAssetKey = useMemo(
-    () =>
-      generatorAssetPaths([{ path: pathRef.current, scene: doc }]).join('\n'),
-    [doc, pathVersion],
-  )
+  const generatorAssetKey = useMemo(() => {
+    const scenes = {
+      ...sceneFromWorkspace(workspace),
+      [pathRef.current]: doc,
+    }
+    return generatorAssetPaths(
+      reachableScenes(doc, scenes, pathRef.current),
+    ).join('\n')
+  }, [doc, pathVersion, workspace])
 
   useEffect(() => {
     let cancelled = false
@@ -155,6 +168,10 @@ export function SceneEditor({
     () => resolveSceneGeneratorInstances(doc, context),
     [context, doc],
   )
+  const editableGeneratorInstances = useMemo(
+    () => generatorInstances.filter((instance) => !instance.nested),
+    [generatorInstances],
+  )
   const generatorCache = useMemo(() => new ExoGeneratorCache(client), [client])
   const generatorRuntime = useGeneratorRuntime({
     instances: generatorInstances,
@@ -163,7 +180,9 @@ export function SceneEditor({
     ...(generatorCache.available ? { cache: generatorCache } : {}),
   })
   const selectedEntity = selection ? entityById(doc, selection) : undefined
-  const generatorStatusList = Object.values(generatorRuntime.statuses)
+  const generatorStatusList = editableGeneratorInstances
+    .map((instance) => generatorRuntime.statuses[instance.key])
+    .filter((status): status is GeneratorRunStatus => status !== undefined)
   const generatorErrorCount = generatorStatusList.filter((status) => status.state === 'error').length
   const generatorBusyCount = generatorStatusList.filter(
     (status) => status.state === 'queued' || status.state === 'running',
@@ -242,7 +261,12 @@ export function SceneEditor({
   }
 
   const exportGenerator = async (instance: ResolvedGeneratorNode) => {
-    const preview = generatorRuntime.previews[instance.entityId]?.find(
+    const key = generatorPreviewGroupKey(
+      instance.scenePath,
+      instance.entityId,
+      instance.nested,
+    )
+    const preview = generatorRuntime.previews[key]?.find(
       (item) => item.field === instance.field && item.node === instance.node.index,
     )
     if (!preview) {
@@ -596,9 +620,9 @@ export function SceneEditor({
             title="Open generator parameters"
           >
             Generators
-            {generatorInstances.length > 0 && (
+            {editableGeneratorInstances.length > 0 && (
               <span className={`scene-pill ${generatorPillClass}`}>
-                {generatorInstances.length}
+                {editableGeneratorInstances.length}
               </span>
             )}
           </button>
@@ -711,7 +735,7 @@ export function SceneEditor({
         )}
         {generatorOpen && (
           <GeneratorDrawer
-            instances={generatorInstances}
+            instances={editableGeneratorInstances}
             selection={selection}
             statuses={generatorRuntime.statuses}
             onSetValues={setGeneratorValues}

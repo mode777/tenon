@@ -253,6 +253,40 @@ export function resolveSceneReference(
   return resolveScenePath(reference, sceneWorkspacePath(scene, context))
 }
 
+export interface ReachableScene {
+  /** Canonical workspace path. */
+  path: string
+  scene: SceneDocument
+}
+
+/**
+ * Scene documents reachable from `scene` through scene references, including
+ * `scene` itself. Each canonical path is returned once; cycles and missing
+ * targets are skipped and left to validation to report.
+ */
+export function reachableScenes(
+  scene: SceneDocument,
+  scenes: Record<string, SceneDocument>,
+  path?: string,
+): ReachableScene[] {
+  const entries: ReachableScene[] = []
+  const seen = new Set<string>()
+  const visit = (document: SceneDocument, documentPath: string): void => {
+    const key = normalizeScenePath(documentPath)
+    if (seen.has(key)) return
+    seen.add(key)
+    entries.push({ path: key, scene: document })
+    for (const entity of document.entities) {
+      if (!entity.scene) continue
+      const referenced = resolveScenePath(entity.scene, key)
+      const target = scenes[referenced]
+      if (target) visit(target, referenced)
+    }
+  }
+  visit(scene, path ?? normalizeScenePath(scene.id))
+  return entries
+}
+
 export function parseSceneText(text: string): SceneDocument {
   let value: unknown
   try {

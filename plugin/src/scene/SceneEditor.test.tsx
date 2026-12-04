@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ComponentType } from 'react'
 import type { EditorClient } from '@exo/plugin-sdk'
+import type { ValuePair } from '@tenon/protocol'
 import { hashText } from '../core/project'
 import { makeGeneratorGlb, sampleGeneratorPayload } from '../core/generator.fixtures'
 import type { SchemaBundle } from '../core/schema'
@@ -257,15 +258,23 @@ function GeneratorViewport(props: SceneViewportProps) {
   )
 }
 
-function fakeGeneratorFactory(): { factory: HostClientFactory; client: { createSession: ReturnType<typeof vi.fn>; dispose: ReturnType<typeof vi.fn> } } {
+function fakeGeneratorFactory(): {
+  factory: HostClientFactory
+  client: { createSession: ReturnType<typeof vi.fn>; dispose: ReturnType<typeof vi.fn> }
+  runs: ValuePair[][]
+} {
+  const runs: ValuePair[][] = []
   const client = {
     createSession: vi.fn(async () => ({
-      run: vi.fn(async () => ({ glb: makeGeneratorGlb([]), warnings: [] })),
+      run: vi.fn(async (values: ValuePair[]) => {
+        runs.push(values)
+        return { glb: makeGeneratorGlb([]), warnings: [] }
+      }),
       dispose: vi.fn(async () => undefined),
     })),
     dispose: vi.fn(async () => undefined),
   }
-  return { factory: { create: () => client }, client }
+  return { factory: { create: () => client }, client, runs }
 }
 
 function renderEditor(
@@ -398,6 +407,54 @@ describe('SceneEditor', () => {
     expect(requestNewFile).toHaveBeenCalledWith(
       expect.objectContaining({ directory: '/assets', suggestedName: 'ring-ring.glb' }),
     )
+  })
+
+  it('auto-runs a generator owned by a referenced scene without editing the level', async () => {
+    const train = trainScene()
+    train.entities.push({
+      id: 'ring',
+      type: 'basic3d:mesh',
+      parent: 'root',
+      props: { mesh: '/assets/ring.glb' },
+      generators: {
+        mesh: {
+          nodes: [
+            {
+              node: 0,
+              name: 'ring',
+              values: { ...sampleGeneratorPayload().parameters.values, radius: 8 },
+            },
+          ],
+        },
+      },
+    })
+    const ws = workspace(train)
+    ws.assets = ['/assets/cube.glb', '/assets/ring.glb']
+    const { factory, client, runs } = fakeGeneratorFactory()
+    const { saveHandlers } = renderEditor(
+      levelScene(),
+      ws,
+      true,
+      GeneratorViewport,
+      factory,
+    )
+
+    await waitFor(() =>
+      expect(screen.getByTestId('preview-keys').textContent).toBe(
+        '/scenes/train.scene.json#ring',
+      ),
+    )
+    await waitFor(() => expect(client.createSession).toHaveBeenCalled())
+    expect(runs[0]).toContainEqual(['radius', 8])
+    expect(saveHandlers[0]?.().text).not.toContain('"generators"')
+    expect(screen.getByRole('button', { name: /Generators/ }).textContent).toBe(
+      'Generators',
+    )
+    fireEvent.click(screen.getByRole('button', { name: /Generators/ }))
+    expect(screen.getByText('0 nodes on root')).toBeTruthy()
+    expect(
+      screen.getByText('This entity has no generator-enabled asset parameters.'),
+    ).toBeTruthy()
   })
 
   it('resets generator values to the baked payload', async () => {
