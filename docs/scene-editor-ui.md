@@ -52,7 +52,10 @@ scene frame.
   are also resolved relative to the containing scene (`../assets/cube.glb`). The
   Inspector shows a refresh action next to the scene and `assetRef` pickers.
 - **Viewport:** three.js through React Three Fiber and drei, with a grid, transform
-  controls, and a camera gizmo.
+  controls, and a camera gizmo. While GLB assets load or generator nodes are queued or
+  running, a pointer-transparent status chip names the active work and clears when it
+  settles. Opening the frame shows an opening-scene screen during the scene read and
+  workspace scan.
 - **Inspector:** the `tenon.scene.inspector` secondary shell panel. It shows
   schema-generated fields for the selected entity, plus its built-in transform. With no
   selection it shows scene settings. Scene instances expose the referenced scene's public
@@ -60,6 +63,17 @@ scene frame.
 - **Inspection:** the `tenon.scene.inspection` bottom shell panel. It contains validation,
   the public surface with promotion/slot editors, and a debug expansion of scene
   instances.
+
+### Loading feedback
+
+- Opening a scene or level shows a Tenon loading screen while the frame connects, reads the
+  scene document, and scans the workspace's project, schemas, scenes, and assets. A malformed
+  scene replaces it with the existing boot error screen.
+- Once the editor is mounted, a compact viewport chip shows the number of workspace GLB
+  assets loading and the number of generator nodes queued or running. Generator counts include
+  nodes owned by scene instances. The chip is display-only, does not block viewport input,
+  and clears when each load or host run succeeds or fails; failures keep their existing
+  placeholder and validation/status surfaces.
 
 ### Panel synchronization
 

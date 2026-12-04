@@ -22,3 +22,8 @@ Recurring, project-wide lessons only. Not a session log.
   children. Evidence: `plugin/src/scene/Viewport.tsx` (`loadAsset`),
   `plugin/src/scene/generator-preview.ts` (`loadGeneratorPreview`),
   `changes/archive/20261204-1434-bugfix-generator-preview-shadows.md`.
+- `.scene-viewport-wrap > div` is forced to 100% height for the React Three Fiber canvas.
+  Viewport overlays must use another element such as `<section>` (and usually
+  `pointer-events: none`), or they stretch over the whole canvas. Evidence:
+  `plugin/src/scene/scene.css`, the loading indicator in
+  `plugin/src/scene/SceneEditor.tsx`.

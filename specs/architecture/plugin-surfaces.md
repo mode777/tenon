@@ -89,6 +89,13 @@ Purpose: the Exo-facing registration, format frames, shell panels, and scene pan
   assets. (`plugin/src/core/generator-assets.ts`, `plugin/src/core/scene.ts`,
   `plugin/src/scene/SceneEditor.tsx`, `plugin/src/project-editor/ProjectEditor.tsx`,
   `feature-generators.md`)
+- **Loading feedback.** The scene frame renders a DOM boot screen with the current phase while
+  it reads the scene and workspace, before the editor root exists. After mount, the viewport
+  reports each active GLB path to the editor and the editor counts generator nodes in
+  `queued`/`running` states across all resolved instances. A pointer-transparent viewport
+  indicator shows both counts and clears as work settles; it is display-only and never enters
+  the document or history. (`plugin/src/scene/boot-screen.ts`, `plugin/src/scene/Viewport.tsx`,
+  `plugin/src/scene/SceneEditor.tsx`, `feature-scene-authoring.md`)
 - **Generator runtime.** The scene frame owns the host client, sessions, run queue, cache, and
   preview objects. It resolves nodes from the open document and its reachable scene
   references, using each owning scene's values; previews are keyed by owning scene and entity

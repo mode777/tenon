@@ -1,6 +1,6 @@
 import type { EditorClient } from '@exo/plugin-sdk'
 import { ExoProtocolError, type FileChangedPayload } from '@exo/plugin-sdk'
-import { useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
 import { useDocumentHistory } from '../core/history'
 import { useShellHistory } from '../core/useShellHistory'
 import { cloneJson } from '../core/schema'
@@ -116,6 +116,7 @@ export function SceneEditor({
   const [bindings, setBindings] = useState<RuntimeBinding[]>([])
   const [runtimeLog, setRuntimeLog] = useState<RuntimeEventLogEntry[]>([])
   const [runtimeTransforms, setRuntimeTransforms] = useState<Record<string, EntityTransform>>({})
+  const [assetLoads, setAssetLoads] = useState<Record<string, number>>({})
   const runtimeSequence = useRef(1)
   const bindingSequence = useRef(1)
   const [pathVersion, setPathVersion] = useState(0)
@@ -123,6 +124,18 @@ export function SceneEditor({
   const pendingSaveRef = useRef<string | null>(null)
   const docRef = useRef(doc)
   const dirtyRef = useRef(false)
+
+  const handleAssetActivity = useCallback((path: string, loading: boolean) => {
+    setAssetLoads((current) => {
+      const count = current[path] ?? 0
+      const next = loading ? count + 1 : Math.max(0, count - 1)
+      if (next === count) return current
+      const updated = { ...current }
+      if (next === 0) delete updated[path]
+      else updated[path] = next
+      return updated
+    })
+  }, [])
 
   const serialized = sceneToText(doc)
   const dirty = serialized !== savedText
@@ -189,6 +202,21 @@ export function SceneEditor({
   ).length
   const generatorPillClass =
     generatorErrorCount > 0 ? 'error' : generatorBusyCount > 0 ? 'warning' : 'success'
+  const viewportGeneratorBusyCount = generatorInstances.reduce((count, instance) => {
+    const state = generatorRuntime.statuses[instance.key]?.state
+    return state === 'queued' || state === 'running' ? count + 1 : count
+  }, 0)
+  const assetLoadingCount = Object.keys(assetLoads).length
+  const assetLoadingLabel =
+    assetLoadingCount === 1
+      ? 'Loading 1 asset…'
+      : `Loading ${assetLoadingCount} assets…`
+  const generatorLoadingLabel =
+    viewportGeneratorBusyCount === 1
+      ? 'Running 1 generator…'
+      : `Running ${viewportGeneratorBusyCount} generators…`
+  const viewportLoading =
+    assetLoadingCount > 0 || viewportGeneratorBusyCount > 0
   const workspaceIssues = workspace.issues
   const errorCount =
     validation.errors + workspaceIssues.filter((issue) => issue.severity === 'error').length
@@ -705,11 +733,30 @@ export function SceneEditor({
               snap={snap}
               runtimeTransforms={runtimeTransforms}
               generatorPreviews={generatorRuntime.previews}
+              onAssetActivity={handleAssetActivity}
             />
           ) : (
             <div className="scene-viewport-placeholder">
               <p>3D viewport unavailable.</p>
             </div>
+          )}
+          {viewportLoading && (
+            <section
+              className="scene-loading-indicator"
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
+            >
+              <span className="scene-spinner" aria-hidden="true" />
+              <span className="scene-loading-copy">
+                <strong>
+                  {assetLoadingCount > 0 ? assetLoadingLabel : generatorLoadingLabel}
+                </strong>
+                {assetLoadingCount > 0 && viewportGeneratorBusyCount > 0 && (
+                  <span>{generatorLoadingLabel}</span>
+                )}
+              </span>
+            </section>
           )}
           <div className="scene-viewport-hint">
             <span>W move · E rotate · R scale · Esc deselect</span>

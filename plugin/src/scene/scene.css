@@ -639,6 +639,44 @@ input[type='checkbox'] {
   text-shadow: 0 1px 2px #000;
 }
 
+.scene-loading-indicator {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  max-width: calc(100% - 24px);
+  padding: 7px 12px;
+  border: 1px solid var(--exo-border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--exo-surface) 92%, transparent);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 30%);
+  backdrop-filter: blur(8px);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.scene-loading-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.scene-loading-copy strong {
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.scene-loading-copy span {
+  color: var(--exo-muted-fg);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
 .scene-inspector-scroll {
   flex: 1;
   min-height: 0;
@@ -1304,7 +1342,8 @@ input[type='checkbox'] {
   margin-top: 8px;
 }
 
-.scene-boot-error {
+.scene-boot-error,
+.scene-boot-loading {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -1337,9 +1376,35 @@ input[type='checkbox'] {
   text-transform: uppercase;
 }
 
-.scene-boot-error h1 {
+.scene-boot-error h1,
+.scene-boot-loading h1 {
   margin: 0;
   font-size: 20px;
+}
+
+.scene-boot-loading-copy {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  color: var(--exo-muted-fg);
+  line-height: 1.5;
+}
+
+.scene-spinner {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  border: 2px solid var(--exo-border);
+  border-top-color: var(--exo-accent);
+  border-radius: 50%;
+  animation: scene-spin 0.8s linear infinite;
+}
+
+@keyframes scene-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .scene-boot-message {
@@ -1526,4 +1591,10 @@ input[type='checkbox'] {
 
 .scene-generator-cache.error {
   color: var(--exo-danger);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-spinner {
+    animation: none;
+  }
 }

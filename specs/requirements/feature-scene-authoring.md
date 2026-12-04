@@ -123,6 +123,31 @@ panels follow the active scene/level editor.
   Evidence: `plugin/src/scene/generator-preview.ts` (`loadGeneratorPreview`),
   `plugin/src/scene/Viewport.tsx` (`loadAsset`), `plugin/src/scene/generator-preview.test.ts`.
 
+- `SCENE-BOOT-LOADING` — Opening a scene shows progress.
+  When a scene or level frame starts, the system shall show a loading screen with a spinner,
+  the frame name when known, and the current boot phase until the editor is ready or the
+  frame reports a boot error.
+  Why: reading a scene and scanning the whole workspace can take long enough that an empty
+  frame looks broken.
+  Fit: opening a large workspace shows the loading screen through the scene read and
+  workspace scan, then the editor; a malformed scene replaces it with the existing error
+  screen.
+  Evidence: `plugin/src/scene/boot-screen.ts` (`renderBootLoading`),
+  `plugin/src/scene/main.tsx`, `plugin/src/scene/boot-screen.test.ts`.
+
+- `SCENE-VIEWPORT-LOADING` — Viewport resource work is visible.
+  While the scene viewport is loading workspace GLB assets or generator nodes are queued or
+  running, the system shall show a non-blocking viewport indicator naming the active work
+  and its count, and shall remove it when every asset load and generator run has settled.
+  Why: placeholder meshes and auto-run generators otherwise give no sign of progress, and
+  the Generators drawer is closed by default.
+  Fit: a pending asset shows "Loading 1 asset…"; a queued/running generator shows a
+  generator count, including one owned by an instanced scene; both clear on success or
+  failure without blocking viewport interaction.
+  Evidence: `plugin/src/scene/Viewport.tsx` (`onAssetActivity`, `AssetModel`),
+  `plugin/src/scene/SceneEditor.tsx`, `plugin/src/scene/SceneEditor.test.tsx`,
+  `plugin/src/scene/scene.css`.
+
 - `SCENE-PANELS` — Panels follow the active scene editor.
   The scene Inspector and Inspection panels shall follow the active Tenon scene/level editor,
   request a fresh snapshot on mount and active-editor changes, and send typed commands back to

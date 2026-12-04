@@ -117,6 +117,34 @@ function workspace(train = trainScene()): LoadedWorkspace {
   }
 }
 
+function sceneWithRing(): SceneDocument {
+  const doc = levelScene()
+  doc.entities.push({
+    id: 'ring',
+    type: 'basic3d:mesh',
+    parent: 'root',
+    props: { mesh: '/assets/ring.glb' },
+    generators: {
+      mesh: {
+        nodes: [
+          {
+            node: 0,
+            name: 'ring',
+            values: sampleGeneratorPayload().parameters.values,
+          },
+        ],
+      },
+    },
+  })
+  return doc
+}
+
+function workspaceWithRing(train = trainScene()): LoadedWorkspace {
+  const ws = workspace(train)
+  ws.assets = ['/assets/cube.glb', '/assets/ring.glb']
+  return ws
+}
+
 function mockClient() {
   const saveHandlers: Array<() => { text: string }> = []
   const dirty: boolean[] = []
@@ -282,6 +310,37 @@ function GeneratorViewport(props: SceneViewportProps) {
   )
 }
 
+function LoadingViewport(props: SceneViewportProps) {
+  return (
+    <div data-testid="viewport">
+      <button
+        type="button"
+        onClick={() => props.onAssetActivity?.('/assets/cube.glb', true)}
+      >
+        Start asset
+      </button>
+      <button
+        type="button"
+        onClick={() => props.onAssetActivity?.('/assets/cube.glb', false)}
+      >
+        Finish asset
+      </button>
+      <button
+        type="button"
+        onClick={() => props.onAssetActivity?.('/assets/train.glb', true)}
+      >
+        Start other asset
+      </button>
+      <button
+        type="button"
+        onClick={() => props.onAssetActivity?.('/assets/train.glb', false)}
+      >
+        Finish other asset
+      </button>
+    </div>
+  )
+}
+
 function fakeGeneratorFactory(): {
   factory: HostClientFactory
   client: { createSession: ReturnType<typeof vi.fn>; dispose: ReturnType<typeof vi.fn> }
@@ -299,6 +358,24 @@ function fakeGeneratorFactory(): {
     dispose: vi.fn(async () => undefined),
   }
   return { factory: { create: () => client }, client, runs }
+}
+
+function pendingGeneratorFactory(): {
+  factory: HostClientFactory
+  release: () => void
+} {
+  let release!: () => void
+  const result = new Promise<{ glb: ArrayBuffer; warnings: string[] }>((resolve) => {
+    release = () => resolve({ glb: makeGeneratorGlb([]), warnings: [] })
+  })
+  const client = {
+    createSession: vi.fn(async () => ({
+      run: vi.fn(() => result),
+      dispose: vi.fn(async () => undefined),
+    })),
+    dispose: vi.fn(async () => undefined),
+  }
+  return { factory: { create: () => client }, release }
 }
 
 function renderEditor(
@@ -361,6 +438,84 @@ describe('SceneEditor', () => {
     expect(screen.queryByRole('tree')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Entities' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Assets' })).toBeNull()
+  })
+
+  it('shows viewport asset loading counts and clears them without dirtying the scene', async () => {
+    const { saveHandlers, dirty } = renderEditor(
+      levelScene(),
+      workspace(),
+      true,
+      LoadingViewport,
+    )
+    await waitFor(() => expect(dirty.at(-1)).toBe(false))
+    const before = saveHandlers[0]?.().text
+
+    fireEvent.click(screen.getByRole('button', { name: 'Start asset' }))
+    expect(screen.getByText('Loading 1 asset…')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Start other asset' }))
+    expect(screen.getByText('Loading 2 assets…')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Finish asset' }))
+    expect(screen.getByText('Loading 1 asset…')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Finish other asset' }))
+    expect(screen.queryByText(/Loading \d+ assets?…/)).toBeNull()
+
+    expect(saveHandlers[0]?.().text).toBe(before)
+    expect(dirty.at(-1)).toBe(false)
+  })
+
+  it('combines asset and generator activity and clears each as it settles', async () => {
+    const { factory, release } = pendingGeneratorFactory()
+    renderEditor(
+      sceneWithRing(),
+      workspaceWithRing(),
+      true,
+      LoadingViewport,
+      factory,
+    )
+
+    await waitFor(() => expect(screen.getByText('Running 1 generator…')).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { name: 'Start asset' }))
+    expect(screen.getByText('Loading 1 asset…')).toBeTruthy()
+    expect(screen.getByText('Running 1 generator…')).toBeTruthy()
+
+    await act(async () => {
+      release()
+    })
+    await waitFor(() => expect(screen.queryByText('Running 1 generator…')).toBeNull())
+    expect(screen.getByText('Loading 1 asset…')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Finish asset' }))
+    expect(screen.queryByText('Loading 1 asset…')).toBeNull()
+  })
+
+  it('counts generator activity owned by an instanced scene', async () => {
+    const train = trainScene()
+    train.entities.push({
+      id: 'ring',
+      type: 'basic3d:mesh',
+      parent: 'root',
+      props: { mesh: '/assets/ring.glb' },
+      generators: {
+        mesh: {
+          nodes: [
+            {
+              node: 0,
+              name: 'ring',
+              values: sampleGeneratorPayload().parameters.values,
+            },
+          ],
+        },
+      },
+    })
+    const { factory, release } = pendingGeneratorFactory()
+    renderEditor(levelScene(), workspaceWithRing(train), true, StubViewport, factory)
+
+    await waitFor(() => expect(screen.getByText('Running 1 generator…')).toBeTruthy())
+    await act(async () => {
+      release()
+    })
+    await waitFor(() => expect(screen.queryByText('Running 1 generator…')).toBeNull())
   })
 
   it('surfaces generator asset issues in the inspection count', async () => {

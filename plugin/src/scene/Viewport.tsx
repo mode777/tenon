@@ -38,6 +38,7 @@ export interface SceneViewportProps {
   snap: boolean
   runtimeTransforms?: Record<string, EntityTransform>
   generatorPreviews?: Record<string, GeneratorPreview[]>
+  onAssetActivity?: (path: string, loading: boolean) => void
 }
 
 export interface AssetReader {
@@ -121,29 +122,35 @@ function AssetModel({
   fieldName,
   selected,
   previews,
+  onAssetActivity,
 }: {
   client: AssetReader
   path: string
   fieldName: string
   selected: boolean
   previews?: GeneratorPreview[]
+  onAssetActivity?: (path: string, loading: boolean) => void
 }) {
   const [source, setSource] = useState<THREE.Object3D | null>(null)
   const [object, setObject] = useState<THREE.Object3D | null>(null)
   const [failed, setFailed] = useState(false)
+  const activityRef = useRef(onAssetActivity)
+  activityRef.current = onAssetActivity
 
   useEffect(() => {
     let cancelled = false
     setSource(null)
     setObject(null)
     setFailed(false)
-    loadAsset(client, path)
+    activityRef.current?.(path, true)
+    void loadAsset(client, path)
       .then((loaded) => {
         if (!cancelled) setSource(loaded)
       })
       .catch(() => {
         if (!cancelled) setFailed(true)
       })
+      .finally(() => activityRef.current?.(path, false))
     return () => {
       cancelled = true
     }
@@ -230,6 +237,7 @@ function EntityVisual({
   muted,
   client,
   generatorPreviews,
+  onAssetActivity,
 }: {
   entity: SceneEntity
   document: SceneDocument
@@ -238,6 +246,7 @@ function EntityVisual({
   muted: boolean
   client: AssetReader
   generatorPreviews?: GeneratorPreview[]
+  onAssetActivity?: (path: string, loading: boolean) => void
 }) {
   if (!entity.type) return null
   const local = entity.type.split(':').at(-1) ?? ''
@@ -250,6 +259,7 @@ function EntityVisual({
         fieldName={asset.field}
         selected={selected}
         previews={generatorPreviews}
+        onAssetActivity={onAssetActivity}
       />
     )
   }
@@ -308,6 +318,7 @@ function EntityNode({
   injectedHostDocument,
   runtimeTransforms,
   generatorPreviews,
+  onAssetActivity,
 }: {
   entity: SceneEntity
   document: SceneDocument
@@ -325,6 +336,7 @@ function EntityNode({
   injectedHostDocument?: SceneDocument
   runtimeTransforms?: Record<string, EntityTransform>
   generatorPreviews?: Record<string, GeneratorPreview[]>
+  onAssetActivity?: (path: string, loading: boolean) => void
 }) {
   if (depth > 40) return null
   const selected = !readOnly && selectedId === entity.id
@@ -357,6 +369,7 @@ function EntityNode({
       muted={readOnly}
       client={client}
       generatorPreviews={generatorPreviews?.[previewKey]}
+      onAssetActivity={onAssetActivity}
     />
   )
 
@@ -377,6 +390,7 @@ function EntityNode({
         anchorDocument={attachments?.hostDocument}
         runtimeTransforms={runtimeTransforms}
         generatorPreviews={generatorPreviews}
+        onAssetActivity={onAssetActivity}
       />
     )
   }
@@ -413,6 +427,7 @@ function EntityNode({
           depth={depth + 1}
           runtimeTransforms={runtimeTransforms}
           generatorPreviews={generatorPreviews}
+          onAssetActivity={onAssetActivity}
         />
       ))}
       {injected.map((child) => (
@@ -430,6 +445,7 @@ function EntityNode({
           depth={depth + 1}
           runtimeTransforms={runtimeTransforms}
           generatorPreviews={generatorPreviews}
+          onAssetActivity={onAssetActivity}
         />
       ))}
       {injectedHostEntities?.map((child) => (
@@ -447,6 +463,7 @@ function EntityNode({
           depth={depth + 1}
           runtimeTransforms={runtimeTransforms}
           generatorPreviews={generatorPreviews}
+          onAssetActivity={onAssetActivity}
         />
       ))}
     </group>
@@ -468,6 +485,7 @@ function SceneInstanceNode({
   anchorDocument,
   runtimeTransforms,
   generatorPreviews,
+  onAssetActivity,
 }: {
   instance: SceneEntity
   document: SceneDocument
@@ -483,6 +501,7 @@ function SceneInstanceNode({
   anchorDocument?: SceneDocument
   runtimeTransforms?: Record<string, EntityTransform>
   generatorPreviews?: Record<string, GeneratorPreview[]>
+  onAssetActivity?: (path: string, loading: boolean) => void
 }) {
   if (depth > 40) return null
   const selected = !readOnly && selectedId === instance.id
@@ -578,6 +597,7 @@ function SceneInstanceNode({
         injectedHostDocument={anchorDocument}
         runtimeTransforms={runtimeTransforms}
         generatorPreviews={generatorPreviews}
+        onAssetActivity={onAssetActivity}
       />
     </group>
   )
@@ -597,6 +617,7 @@ function SceneGraph({
   setDragging,
   runtimeTransforms,
   generatorPreviews,
+  onAssetActivity,
 }: {
   scene: SceneDocument
   context: SceneValidationContext
@@ -611,6 +632,7 @@ function SceneGraph({
   setDragging: (dragging: boolean) => void
   runtimeTransforms?: Record<string, EntityTransform>
   generatorPreviews?: Record<string, GeneratorPreview[]>
+  onAssetActivity?: (path: string, loading: boolean) => void
 }) {
   const root = entityById(scene, scene.root)
   return (
@@ -642,6 +664,7 @@ function SceneGraph({
           readOnly={false}
           runtimeTransforms={runtimeTransforms}
           generatorPreviews={generatorPreviews}
+          onAssetActivity={onAssetActivity}
         />
       )}
       {selectedObject && (

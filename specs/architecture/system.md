@@ -137,6 +137,14 @@ runtime and build tooling stay outside the plugin.
 - **Validation scopes.** Format editors validate the open document; the project editor
   validates the whole project; the external build adds engine registration and artifact
   checks. (`../docs/technical-decisions.md` TD-16)
+- **Loading feedback.** A scene/level frame renders an escaped DOM boot screen before its
+  React root exists and updates its phase while the scene document and workspace are read.
+  After mount, the viewport reports active GLB paths and the editor counts generator nodes in
+  `queued`/`running` states for all resolved instances, including referenced scenes. The
+  indicator is frame-local, pointer-transparent, and clears when each load or host run
+  settles; failures keep the existing placeholder and validation/status surfaces.
+  (`../plugin/src/scene/boot-screen.ts`, `../plugin/src/scene/Viewport.tsx`,
+  `../plugin/src/scene/SceneEditor.tsx`, `feature-scene-authoring.md`)
 - **Capability degradation.** Missing optional shell capabilities produce an explicit
   fallback rather than an assumption: manual path entry, read-only browsing, or
   initial-theme-only. (`../docs/technical-decisions.md` TD-26)

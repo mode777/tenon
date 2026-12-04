@@ -6,29 +6,18 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { normalizeScenePath, parseSceneText, type SceneDocument } from '../core/scene'
 import { loadWorkspace } from '../core/workspace'
+import { renderBootError, renderBootLoading } from './boot-screen'
 import { SceneEditor } from './SceneEditor'
 import { SceneViewport } from './Viewport'
 import './scene.css'
 
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-}
-
 function showBootError(root: HTMLElement, message: string, path?: string): void {
-  root.innerHTML = `
-    <main class="scene-boot-error">
-      <div class="scene-boot-mark">T</div>
-      <p class="scene-boot-eyebrow">Tenon scene editor</p>
-      <h1>Could not open this scene</h1>
-      <p class="scene-boot-message">${escapeHtml(message)}</p>
-      ${path ? `<code class="scene-boot-path">${escapeHtml(path)}</code>` : ''}
-      <p class="scene-boot-hint">Fix the file in a text editor, then reopen it. Tenon never silently rewrites an invalid scene.</p>
-    </main>
-  `
+  renderBootError(root, {
+    title: 'Could not open this scene',
+    message,
+    ...(path ? { path } : {}),
+    hint: 'Fix the file in a text editor, then reopen it. Tenon never silently rewrites an invalid scene.',
+  })
 }
 
 async function readScene(editor: EditorClient): Promise<SceneDocument> {
@@ -40,6 +29,12 @@ async function main(): Promise<void> {
   const rootElement = document.getElementById('root')
   if (!rootElement) throw new Error('Missing #root.')
 
+  renderBootLoading(rootElement, {
+    title: 'Opening scene',
+    message: 'Connecting to the Exo shell…',
+    hint: 'This can take a moment on a large workspace.',
+  })
+
   const connection = await connectBrowserPlugin()
   if (connection.mode !== 'editor') {
     throw new Error('The Tenon scene editor must be mounted in editor mode.')
@@ -50,6 +45,13 @@ async function main(): Promise<void> {
 
   editor.onError((error) => {
     console.error('TENON_SCENE_SHELL_ERROR', error)
+  })
+
+  renderBootLoading(rootElement, {
+    title: 'Opening scene',
+    message: 'Reading the scene document…',
+    path: editor.file.path,
+    hint: 'This can take a moment on a large workspace.',
   })
 
   let initialDoc: SceneDocument
@@ -70,8 +72,16 @@ async function main(): Promise<void> {
   const scenePath = normalizeScenePath(editor.file.path)
   const levelMode = scenePath.startsWith('/levels/')
 
+  renderBootLoading(rootElement, {
+    title: 'Loading workspace resources',
+    message: 'Reading the project, schemas, scenes, and assets…',
+    path: scenePath,
+    hint: 'This can take a moment on a large workspace.',
+  })
+
   const workspace = await loadWorkspace(editor)
 
+  rootElement.innerHTML = ''
   createRoot(rootElement).render(
     <StrictMode>
       <SceneEditor
@@ -90,7 +100,11 @@ async function main(): Promise<void> {
 main().catch((error: unknown) => {
   const root = document.getElementById('root')
   if (root) {
-    showBootError(root, error instanceof Error ? error.message : String(error))
+    renderBootError(root, {
+      title: 'Could not open this scene',
+      message: error instanceof Error ? error.message : String(error),
+      hint: 'Reload the scene from the Exo shell. Tenon never silently rewrites a scene.',
+    })
   }
   console.error('TENON_SCENE_BOOT_ERROR', error)
 })
