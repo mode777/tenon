@@ -21,6 +21,10 @@ const session = await client.createSession({
     kind: 'inline',
   },
   runtime: { name: 'three', version: '0.180.0' },
+  imports: {
+    three: 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js',
+    'three/addons/': 'https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/',
+  },
   license: { name: 'Example' },
   provenance: { title: 'Example asset' },
 });
@@ -35,7 +39,15 @@ await session.dispose();
 await client.dispose();
 ```
 
-Source acquisition and user consent stay with the embedder. The SDK does not fetch source.
+`imports` is required for `javascript-esm` generators. It is the authoritative,
+generator-owned import map; every value must be an absolute HTTPS URL. No
+specific keys are required: define every bare specifier the generator imports,
+including `three` and any addons it uses. A missing specifier fails at module
+load with the stable `import` error. The execution realm loads the declared
+modules directly from the CDN. There is no local fallback.
+
+Source acquisition, the import map and user consent stay with the embedder. The
+SDK does not fetch source or CDN modules.
 
 ## API
 
@@ -46,6 +58,7 @@ Source acquisition and user consent stay with the embedder. The SDK does not fet
 - `session.dispose()` — dispose the session and release its realm.
 - `client.dispose()` — dispose all sessions, close the port and remove the iframe.
 - `TenonError` — typed `code`, `retryable`, `requestId`, `runId`, `sessionId`.
+- `importOrigins(imports)` — unique HTTPS origins from the import map, for consent display.
 
 Consent metadata is available on the session: `sourceSha256`, `runtime`, `license`, `provenance` and `warnings`.
 

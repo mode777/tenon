@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { TenonHostClient, TenonError } from '@tenon/sdk'
 import { validateGlb } from '@tenon/output-validator'
 import type { GeneratorDescriptor, ValuePair } from '@tenon/protocol'
-import type { GeneratorPayload, GeneratorScalar } from '../core/generator'
+import { sortedGeneratorImports, type GeneratorPayload, type GeneratorScalar } from '../core/generator'
 import { sha256Hex } from '../core/hash'
 import type { ResolvedGeneratorNode } from './generator-instances'
 import type { GeneratorCache } from './generator-cache'
@@ -161,12 +161,19 @@ export function generatorDescriptor(
   if (typeof runtimeVersion !== 'string' || runtimeVersion.length === 0) {
     throw new GeneratorRuntimeError('runtime-unsupported', 'The generator payload has no runtime version.')
   }
+  const imports: Record<string, string> = {}
+  if (isRecord(generator.imports)) {
+    for (const [specifier, target] of Object.entries(generator.imports)) {
+      if (typeof target === 'string') imports[specifier] = target
+    }
+  }
   const descriptor: GeneratorDescriptor = {
     format: 'javascript-esm',
     formatVersion: 1,
     entry: typeof generator.entry === 'string' && generator.entry ? generator.entry : 'default',
     source,
     runtime: { name: 'three', version: runtimeVersion },
+    imports,
   }
   if (isRecord(generator.license)) {
     descriptor.license = generator.license as unknown as GeneratorDescriptor['license']
@@ -200,6 +207,7 @@ function sessionKey(node: ResolvedGeneratorNode): string {
     node.node.index,
     node.node.payload.generator.sha256 ?? '',
     node.node.payload.generator.runtime?.version ?? '',
+    JSON.stringify(sortedGeneratorImports(node.node.payload.generator.imports)),
   ].join('|')
 }
 

@@ -1059,7 +1059,7 @@ superseded.
   keeps the baked subtree on failure. Generator nodes auto-run on scene open without a
   consent prompt; this is a deliberate deviation from the extension's explicit-action rule
   and relies on the host's opaque-origin sandbox.
-- The host SDK is vendored at TENON host commit `35e2321`. The default host is
+- The host SDK is vendored at TENON host commit `ed2d057`. The default host is
   `https://mode777.github.io/tenon-generator-host/v1/embed.html`; the scene editor accepts a
   configurable URL. The host pins three `0.180.0`; the returned GLB is rendered by Tenon's
   `0.187`. Source never executes in the plugin frame.

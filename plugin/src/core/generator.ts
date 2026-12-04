@@ -475,17 +475,34 @@ export function parseGeneratorPayload(
       issue(path, 'generator-source', `Node ${nodeIndex}: generator.sha256 must be 64 lowercase hex characters.`),
     )
   }
-  if (generator.imports !== undefined) {
-    if (!isRecord(generator.imports)) {
-      issues.push(issue(path, 'generator-imports', `Node ${nodeIndex}: generator.imports must be an object.`))
-    } else {
-      for (const [specifier, target] of Object.entries(generator.imports)) {
-        if (typeof target !== 'string' || !HTTPS_PATTERN.test(target)) {
-          issues.push(
-            issue(path, 'generator-imports', `Node ${nodeIndex}: import "${specifier}" must be an HTTPS URL.`),
-          )
-        }
+  if (generator.imports === undefined) {
+    issues.push(
+      issue(
+        path,
+        'generator-imports',
+        `Node ${nodeIndex}: generator.imports has no "three" mapping; the CDN host cannot resolve three.`,
+        'warning',
+      ),
+    )
+  } else if (!isRecord(generator.imports)) {
+    issues.push(issue(path, 'generator-imports', `Node ${nodeIndex}: generator.imports must be an object.`))
+  } else {
+    for (const [specifier, target] of Object.entries(generator.imports)) {
+      if (typeof target !== 'string' || !HTTPS_PATTERN.test(target)) {
+        issues.push(
+          issue(path, 'generator-imports', `Node ${nodeIndex}: import "${specifier}" must be an HTTPS URL.`),
+        )
       }
+    }
+    if (typeof generator.imports.three !== 'string' || generator.imports.three.length === 0) {
+      issues.push(
+        issue(
+          path,
+          'generator-imports',
+          `Node ${nodeIndex}: generator.imports has no "three" mapping; the CDN host cannot resolve three.`,
+          'warning',
+        ),
+      )
     }
   }
 
@@ -657,6 +674,12 @@ export function validateGeneratorValues(
   }
 
   return { values, issues }
+}
+
+export function sortedGeneratorImports(
+  imports: Record<string, string> | undefined,
+): Array<[string, string]> {
+  return Object.entries(imports ?? {}).sort(([left], [right]) => left.localeCompare(right))
 }
 
 export function findGeneratorNode(

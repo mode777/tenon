@@ -18,7 +18,7 @@ a doc.
 - `README.md` — pitch, live URLs, development commands, document index, status.
 - `plugin/` — implemented Tenon Exo plugin: manifest, controller, project hub, schema editor, project editor, scene/level editor, generator host runtime and cache.
 - `sdk/` — vendored `@exo/plugin-sdk` 1.12.0; keep unmodified against upstream.
-- `vendor/` — pinned TENON Generator Host SDK packages (`@tenon/sdk`, protocol, output validator) at host commit `35e2321`.
+- `vendor/` — pinned TENON Generator Host SDK packages (`@tenon/sdk`, protocol, output validator) at host commit `ed2d057`.
 - `examples/m1-workspace/` — live M1 demo workspace with sample schemas.
 - `examples/m2-workspace/` — live M2/M3 demo workspace with schemas, a train scene, a level, a GLB asset, and the runtime event harness demo.
 - `.github/workflows/deploy.yml` — GitHub Pages deployment for the plugin.

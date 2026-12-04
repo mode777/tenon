@@ -9,6 +9,7 @@ export type Validation<T> = {
     error: ProtocolError;
 };
 export declare function validateValues(input: unknown, limits?: Limits): Validation<ValuePair[]>;
+export declare function validateImports(input: unknown, limits?: Limits): Validation<Record<string, string>>;
 export declare function validateHostInit(input: unknown): Validation<HostInitMessage>;
 export declare function validateCreateSession(input: unknown, limits?: Limits): Validation<CreateSessionMessage>;
 export declare function validateSessionReady(input: unknown): Validation<SessionReadyMessage>;

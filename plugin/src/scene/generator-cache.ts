@@ -1,4 +1,5 @@
 import { sha256Hex } from '../core/hash'
+import { sortedGeneratorImports } from '../core/generator'
 import type { ResolvedGeneratorNode } from './generator-instances'
 
 export interface GeneratorCache {
@@ -65,6 +66,7 @@ export function generatorCacheKey(node: ResolvedGeneratorNode): string {
     values: Object.entries(node.values).sort(([left], [right]) => left.localeCompare(right)),
     source: node.node.payload.generator.sha256 ?? '',
     runtime: node.node.payload.generator.runtime?.version ?? '',
+    imports: sortedGeneratorImports(node.node.payload.generator.imports),
   })
 }
 

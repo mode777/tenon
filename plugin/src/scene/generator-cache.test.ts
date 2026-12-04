@@ -103,6 +103,15 @@ describe('generator cache', () => {
     )
   })
 
+  it('changes the path when only the import map changes', async () => {
+    const first = node()
+    const second = node()
+    second.node.payload.generator.imports = {
+      three: 'https://unpkg.com/three@0.180.0/build/three.module.js',
+    }
+    expect(await generatorCachePath(first)).not.toBe(await generatorCachePath(second))
+  })
+
   it('writes, reads, and removes a cached node', async () => {
     const client = new FakeCacheClient()
     const cache = new ExoGeneratorCache(client)

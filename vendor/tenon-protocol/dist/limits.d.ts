@@ -2,6 +2,9 @@ export interface Limits {
     sourceBytes: number;
     glbBytes: number;
     values: number;
+    importEntries: number;
+    importKeyChars: number;
+    importUrlChars: number;
     loadTimeoutMs: number;
     runTimeoutMs: number;
     sessionIdleTimeoutMs: number;
@@ -20,6 +23,9 @@ export declare const DEFAULT_LIMITS: Readonly<{
     sourceBytes: number;
     glbBytes: number;
     values: number;
+    importEntries: number;
+    importKeyChars: number;
+    importUrlChars: number;
     loadTimeoutMs: number;
     runTimeoutMs: number;
     sessionIdleTimeoutMs: number;

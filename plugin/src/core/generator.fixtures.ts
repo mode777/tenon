@@ -18,6 +18,10 @@ export function sampleGeneratorPayload(): GeneratorPayload {
         output: { kind: 'object3d' },
       },
       runtime: { name: 'three', version: '0.180.0' },
+      imports: {
+        three: 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js',
+        'three/addons/': 'https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/',
+      },
       source: 'export function entry(values) { return null }',
       sha256: 'a5f1cda02bbe5c7f811731afc5800f11a36636615e74e91b6547578ab5773383',
     },

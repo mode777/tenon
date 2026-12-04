@@ -3,7 +3,7 @@ import { webcrypto } from 'node:crypto'
 import { cleanup, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { builtinBundle } from '../core/schema'
-import type { GeneratorDescriptor, ValuePair } from '@tenon/protocol'
+import { validateCreateSession, type GeneratorDescriptor, type ValuePair } from '@tenon/protocol'
 import { parseGeneratorGlb } from '../core/generator'
 import { makeGeneratorGlb, sampleGeneratorPayload } from '../core/generator.fixtures'
 import type { SceneDocument, SceneValidationContext } from '../core/scene'
@@ -140,9 +140,27 @@ describe('generator host runtime', () => {
       entry: 'entry',
       runtime: { name: 'three', version: '0.180.0' },
       source: { kind: 'inline' },
+      imports: {
+        three: 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js',
+        'three/addons/': 'https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/',
+      },
     })
     const node = instances()[0]!
     expect(generatorValuePairs(node.node.payload, node.values)).toContainEqual(['radius', 6])
+  })
+
+  it('preserves imports through the vendored host protocol', async () => {
+    const payload = sampleGeneratorPayload()
+    const descriptor = generatorDescriptor(payload, await resolveGeneratorSource(payload))
+    const validation = validateCreateSession({
+      type: 'createSession',
+      requestId: 'request-1',
+      generator: descriptor,
+    })
+    expect(validation.ok).toBe(true)
+    if (validation.ok) {
+      expect(validation.value.generator.imports).toEqual(descriptor.imports)
+    }
   })
 
   it('runs through a fake host and reuses the session', async () => {
@@ -160,6 +178,24 @@ describe('generator host runtime', () => {
     expect(client.createSession).toHaveBeenCalledTimes(1)
     expect(sessions).toHaveLength(1)
     expect(runs[1]).toContainEqual(['radius', 7])
+
+    const changedImports = {
+      ...node,
+      node: {
+        ...node.node,
+        payload: {
+          ...node.node.payload,
+          generator: {
+            ...node.node.payload.generator,
+            imports: {
+              three: 'https://unpkg.com/three@0.180.0/build/three.module.js',
+            },
+          },
+        },
+      },
+    }
+    await runner.run(changedImports)
+    expect(client.createSession).toHaveBeenCalledTimes(2)
 
     await runner.dispose()
     expect(client.dispose).toHaveBeenCalledTimes(1)

@@ -8,7 +8,7 @@
 - **Plugin SDK:** vendored `@exo/plugin-sdk` 1.12.0 in `../sdk/`; the plugin depends on the
   exact same version. The SDK is copied from upstream and must stay unmodified.
 - **Generator host SDK:** vendored `@tenon/sdk`, `@tenon/protocol`, and
-  `@tenon/output-validator` 0.0.0 in `../vendor/` at TENON host commit `35e2321`. The live host
+  `@tenon/output-validator` 0.0.0 in `../vendor/` at TENON host commit `ed2d057`. The live host
   entry defaults to `https://mode777.github.io/tenon-generator-host/v1/embed.html`.
 - **Generator runtime:** pinned three.js `0.180.0` and ABI `tenon-generator-v1` in the host;
   returned GLBs are rendered by the plugin's three.js `0.187`.

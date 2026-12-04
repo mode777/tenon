@@ -97,6 +97,17 @@ describe('parseGeneratorGlb', () => {
     expect(assetFor(duplicateKey).issues.some((item) => item.code === 'generator-parameter')).toBe(true)
   })
 
+  it('warns when the generator has no three import mapping', () => {
+    const payload = sampleGeneratorPayload()
+    delete payload.generator.imports
+    const asset = assetFor(payload)
+    expect(
+      asset.issues.some(
+        (item) => item.code === 'generator-imports' && item.severity === 'warning',
+      ),
+    ).toBe(true)
+  })
+
   it('warns when a generator node has no baked subtree', () => {
     const asset = parseGeneratorGlb(
       makeGeneratorGlb([{ payload: sampleGeneratorPayload(), name: 'ring', children: false }]),

@@ -1,5 +1,5 @@
 # Change: generator imports forwarding
-Status: ready
+Status: doing
 Created: 2026-12-04
 
 ## 1. Proposal
@@ -60,10 +60,10 @@ identity. It does not resolve modules in Tenon or change the host CSP/runtime.
 
 ## 4. Architecture Changes
 
-- **Vendored host protocol:** do not patch the vendored packages. Tenon will map
-  `generator.imports` into its descriptor now, but the current vendored SDK strips the field
-  before sending. Re-vendor the official host protocol/SDK when it ships and then verify the
-  live session. Alternative: temporary patch (rejected by the owner; wait for the host SDK).
+- **Vendored host protocol:** the host shipped the `imports` field at commit `ed2d057`;
+  Tenon re-vendored `@tenon/protocol`, `@tenon/output-validator`, and `@tenon/sdk` from that
+  commit. No local patch is needed. Alternative: a temporary local patch (rejected by the
+  owner; wait for the host SDK).
 - **Generator runtime:** `generatorDescriptor` copies the payload's imports map into the
   descriptor; `sessionKey` includes a canonical imports representation.
 - **Cache:** `generatorCacheKey` includes the canonical imports map.
@@ -111,8 +111,8 @@ identity. It does not resolve modules in Tenon or change the host CSP/runtime.
 ## 7. Questions & Decisions
 
 - [x] Q1: Patch the vendored host protocol now or wait for the host release? → Wait for the
-  official host SDK/protocol; Tenon maps the field now but it will not be transmitted until
-  re-vendoring. Why: avoid a divergent local patch.
+  official host SDK/protocol; the host shipped imports support at commit `ed2d057`, so Tenon
+  re-vendored the updated packages. Why: avoid a divergent local patch.
 - [x] Q2: Missing imports behavior → warn and attempt the host run. Why: the current
   local-runtime host can still work; the future CDN host owns the hard failure.
 - [x] Q3: Require only `three`, or also require `three/addons/`? → Warn only when `three`
@@ -123,8 +123,8 @@ identity. It does not resolve modules in Tenon or change the host CSP/runtime.
 
 ## 8. Implementation Plan
 
-- [ ] T1 Add the imports mapping to Tenon's descriptor and tests, without changing the
-  vendored packages. Files: `plugin/src/scene/generator-runtime.ts`,
+- [x] T1 Re-vendor the host protocol/SDK at `ed2d057`, add the imports mapping to Tenon's
+  descriptor, and add tests. Files: `vendor/`, `plugin/src/scene/generator-runtime.ts`,
   `plugin/src/scene/generator-runtime.test.ts` — verify: focused Vitest/typecheck.
 - [ ] T2 Forward imports in `generatorDescriptor`; add the missing-`three` warning and keep
   the host attempt. Files: `plugin/src/scene/generator-runtime.ts`,

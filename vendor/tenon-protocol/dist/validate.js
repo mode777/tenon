@@ -131,6 +131,47 @@ function expectSource(value, path, limits) {
         source.origin = origin;
     return source;
 }
+function expectImportKey(key, path, limits) {
+    check(key.length > 0, `${path} must not be empty`);
+    check(key.length <= limits.importKeyChars, `${path} exceeds ${limits.importKeyChars} characters`);
+    check(key.trim() === key, `${path} must not have leading or trailing whitespace`);
+    check(!/[\u0000-\u001f\u007f]/.test(key), `${path} must not contain control characters`);
+    return key;
+}
+function expectImportUrl(value, path, limits) {
+    const url = expectString(value, path, { max: limits.importUrlChars });
+    check(!/\s/.test(url), `${path} must not contain whitespace`);
+    check(/^https:\/\//i.test(url), `${path} must be an absolute https URL`);
+    let parsed;
+    try {
+        parsed = new URL(url);
+    }
+    catch {
+        throw new Invalid('protocol', `${path} must be an absolute https URL`);
+    }
+    check(parsed.protocol === 'https:', `${path} must be an absolute https URL`);
+    check(parsed.hostname !== '', `${path} must include a host`);
+    check(parsed.username === '' && parsed.password === '', `${path} must not include URL credentials`);
+    return url;
+}
+function expectImports(value, path, limits) {
+    const record = expectRecord(value, path);
+    const keys = Object.keys(record);
+    check(keys.length > 0, `${path} must contain at least one entry`);
+    check(keys.length <= limits.importEntries, `${path} exceeds ${limits.importEntries} entries`);
+    const imports = Object.create(null);
+    for (const key of keys) {
+        const keyPath = `${path}[${JSON.stringify(key)}]`;
+        expectImportKey(key, keyPath, limits);
+        check(key !== '__proto__' && key !== 'constructor' && key !== 'prototype', `${keyPath} is not an allowed import key`);
+        const url = expectImportUrl(record[key], keyPath, limits);
+        if (key.endsWith('/')) {
+            check(url.endsWith('/'), `${keyPath} must end with "/" for a prefix entry`);
+        }
+        imports[key] = url;
+    }
+    return imports;
+}
 function expectRuntimeDescriptor(value, path) {
     const record = expectRecord(value, path);
     const name = expectString(record.name, `${path}.name`);
@@ -153,12 +194,14 @@ function expectGenerator(value, path, limits) {
     const entry = expectString(record.entry, `${path}.entry`, { max: 256 });
     const source = expectSource(record.source, `${path}.source`, limits);
     const runtime = expectRuntimeDescriptor(record.runtime, `${path}.runtime`);
+    const imports = expectImports(record.imports, `${path}.imports`, limits);
     const generator = {
         format: 'javascript-esm',
         formatVersion: 1,
         entry,
         source,
         runtime,
+        imports,
     };
     if (record.license !== undefined)
         generator.license = expectLicense(record.license, `${path}.license`);
@@ -204,6 +247,9 @@ function expectValues(value, path, limits) {
 }
 export function validateValues(input, limits = DEFAULT_LIMITS) {
     return attempt(() => expectValues(input, 'values', limits));
+}
+export function validateImports(input, limits = DEFAULT_LIMITS) {
+    return attempt(() => expectImports(input, 'imports', limits));
 }
 export function validateHostInit(input) {
     return attempt(() => {
@@ -332,6 +378,9 @@ function expectLimits(value, path) {
         sourceBytes: expectNonNegativeNumber(record.sourceBytes, `${path}.sourceBytes`),
         glbBytes: expectNonNegativeNumber(record.glbBytes, `${path}.glbBytes`),
         values: expectNonNegativeNumber(record.values, `${path}.values`),
+        importEntries: expectNonNegativeNumber(record.importEntries, `${path}.importEntries`),
+        importKeyChars: expectNonNegativeNumber(record.importKeyChars, `${path}.importKeyChars`),
+        importUrlChars: expectNonNegativeNumber(record.importUrlChars, `${path}.importUrlChars`),
         loadTimeoutMs: expectNonNegativeNumber(record.loadTimeoutMs, `${path}.loadTimeoutMs`),
         runTimeoutMs: expectNonNegativeNumber(record.runTimeoutMs, `${path}.runTimeoutMs`),
         sessionIdleTimeoutMs: expectNonNegativeNumber(record.sessionIdleTimeoutMs, `${path}.sessionIdleTimeoutMs`),

@@ -104,7 +104,7 @@ Purpose: the Exo-facing registration, format frames, shell panels, and scene pan
 
 ## Dependencies
 
-- **Uses:** Exo plugin SDK 1.12.0, vendored `@tenon/sdk` 0.0.0 (host commit `35e2321`),
+- **Uses:** Exo plugin SDK 1.12.0, vendored `@tenon/sdk` 0.0.0 (host commit `ed2d057`),
   browser DOM, React, three.js/R3F for the scene viewport, and the core model.
 - **Used by:** the Exo shell; no other Tenon module.
 
