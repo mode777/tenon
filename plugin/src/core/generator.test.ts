@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {
+  applyGeneratorPreset,
   findGeneratorNode,
   parseGeneratorGlb,
   validateGeneratorValues,
@@ -23,6 +24,11 @@ describe('parseGeneratorGlb', () => {
     expect(asset.nodes[0]?.payload.generator.entry).toBe('entry')
     expect(asset.nodes[0]?.payload.parameters.schema).toHaveLength(6)
     expect(asset.nodes[0]?.payload.parameters.values.radius).toBe(6)
+    expect(asset.nodes[0]?.payload.parameters.presets?.b).toEqual({
+      style: 'b',
+      radius: 8,
+      tint: '#112233',
+    })
   })
 
   it('parses multiple generator nodes and matches by name or index', () => {
@@ -95,6 +101,15 @@ describe('parseGeneratorGlb', () => {
     const duplicateKey = sampleGeneratorPayload()
     duplicateKey.parameters.schema[1]!.key = 'radius'
     expect(assetFor(duplicateKey).issues.some((item) => item.code === 'generator-parameter')).toBe(true)
+
+    const badPreset = sampleGeneratorPayload()
+    badPreset.parameters.presets = { a: { radius: 99 } }
+    const presetIssues = assetFor(badPreset).issues
+    expect(
+      presetIssues.some(
+        (item) => item.code === 'generator-value' && item.message.includes('radius'),
+      ),
+    ).toBe(true)
   })
 
   it('warns when the generator has no three import mapping', () => {
@@ -163,6 +178,48 @@ describe('validateGeneratorValues', () => {
       { requireComplete: true },
     )
     expect(missing.issues.some((item) => item.code === 'generator-value' && item.message.includes('style'))).toBe(true)
+  })
+})
+
+describe('applyGeneratorPreset', () => {
+  it('applies a partial preset without changing unmentioned keys', () => {
+    const payload = sampleGeneratorPayload()
+    const current = { ...payload.parameters.values, radius: 3, label: 'custom' }
+    const result = applyGeneratorPreset(payload, current, 'b')
+    expect(result.applied).toBe(true)
+    expect(result.issues).toEqual([])
+    expect(result.values).toMatchObject({
+      style: 'b',
+      radius: 8,
+      tint: '#112233',
+      segments: 96,
+      enabled: true,
+      label: 'custom',
+    })
+  })
+
+  it('returns the current values when the preset does not exist', () => {
+    const payload = sampleGeneratorPayload()
+    const current = { ...payload.parameters.values }
+    const result = applyGeneratorPreset(payload, current, 'missing')
+    expect(result.applied).toBe(false)
+    expect(result.values).toBe(current)
+    expect(result.issues).toEqual([])
+  })
+
+  it('rejects invalid preset entries and keeps the current values', () => {
+    const payload = sampleGeneratorPayload()
+    payload.parameters.presets = {
+      bad: { radius: 99, tint: 'not-a-colour', style: 'z', unknown: 1, segments: 120 },
+    }
+    const current = { ...payload.parameters.values }
+    const result = applyGeneratorPreset(payload, current, 'bad')
+    expect(result.applied).toBe(true)
+    expect(result.values).toEqual({ ...current, segments: 120 })
+    expect(result.issues).toHaveLength(4)
+    expect(result.issues.map((item) => item.message).join('\n')).toMatch(
+      /radius|colour|enum|unknown parameter/,
+    )
   })
 })
 

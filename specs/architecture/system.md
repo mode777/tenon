@@ -91,8 +91,10 @@ runtime and build tooling stay outside the plugin.
    parsed assets. It loads a content-addressed `.tenon` entry when present; otherwise it runs
    the node sequentially through the vendored host SDK, validates the returned GLB, writes the
    cache entry, and replaces only the matching generator node's children with the preview.
-   The Generators drawer edits the full scene value map and triggers a re-bake; a ready node
-   can be exported through the shell New File dialog as a non-parametric asset.
+   The Generators drawer edits the full scene value map and triggers a re-bake; selecting an
+   enum value that names a preset applies its validated partial values, and reset removes the
+   node override so the baked payload values return. A ready node can be exported through the
+   shell New File dialog as a non-parametric asset.
 8. Build and playtest run outside the plugin. The project editor reports readiness and the
    planned `tenon build` command but does not write artifacts.
 
@@ -114,10 +116,13 @@ runtime and build tooling stay outside the plugin.
 - **Generator runtime.** The scene/level editor owns the host client, sessions, cache, preview
   objects, and export action. It auto-runs generator nodes on load and on value changes,
   sequentially, and shows queued/running/ready/error and cache status in the Generators
-  drawer. Export writes the current node GLB through `requestNewFile`; it never modifies the
+  drawer. Selecting an enum value that matches a preset key applies that preset's valid
+  partial values; individual edits do not reapply it, and reset restores the baked payload
+  values. Export writes the current node GLB through `requestNewFile`; it never modifies the
   source GLB. The default host URL is the live GitHub Pages demo; a production deployment must
   use a dedicated origin. The host SDK is vendored at a pinned commit.
-  (`plugin/src/scene/generator-runtime.ts`, `vendor/VENDORED.md`, `feature-generators.md`)
+  (`plugin/src/scene/generator-runtime.ts`, `plugin/src/scene/GeneratorDrawer.tsx`,
+  `vendor/VENDORED.md`, `feature-generators.md`)
 - **Runtime harness.** The scene/level editor owns an in-memory event harness. It lists the
   document's root and promoted events plus, in level mode, each scene instance's public
   surface. Bindings, event logs, and transform overrides are frame-local, never saved or

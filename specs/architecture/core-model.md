@@ -15,8 +15,8 @@ format editor. | Code: `plugin/src/core/`
   build readiness.
 - Derive scene surfaces, entity properties/events, slot attachments, and the flattened debug
   expansion of scene instances.
-- Parse and validate `TENON_generator` payloads from referenced GLBs, and validate the scene's
-  per-entity generator values.
+- Parse and validate `TENON_generator` payloads from referenced GLBs, including optional
+  parameter presets, and validate the scene's per-entity generator values.
 - Provide workspace loading through a narrow SDK-facing client interface and shared
   per-document undo/redo state with selection snapshots.
 
@@ -32,7 +32,7 @@ format editor. | Code: `plugin/src/core/`
   `setEntityParent`, `setEntityTransform`, `setEntityProp`, `addPromotion`, `addSlot`.
   (`plugin/src/core/scene.ts`)
 - **Generator:** `parseGeneratorGlb`, `parseGeneratorPayload`, `validateGeneratorValues`,
-  `findGeneratorNode`, `generatorAssetPaths`, `loadGeneratorAssets`.
+  `applyGeneratorPreset`, `findGeneratorNode`, `generatorAssetPaths`, `loadGeneratorAssets`.
   (`plugin/src/core/generator.ts`, `generator-assets.ts`)
 - **Workspace:** `loadWorkspace(client)` reads `project.json`, schema packages, scene
   packages, and `assets/`; returns typed issues when listing or parsing fails.
@@ -62,10 +62,12 @@ format editor. | Code: `plugin/src/core/`
   instance boundaries for debug display without writing anything. (`plugin/src/core/scene.ts`,
   TD-07, TD-08, TD-10, TD-30)
 - **Generator assets.** `parseGeneratorGlb` reads the GLB container/JSON chunk and validates
-  every `TENON_generator` payload; `loadGeneratorAssets` reads referenced `.glb` bytes and
-  returns a parsed map keyed by normalized path. Scene validation matches node entries by
-  name first, index second, resolves full values over GLB defaults, and reports payload,
-  parameter, node, and missing-asset issues without executing generator code.
+  every `TENON_generator` payload, including optional named presets; `loadGeneratorAssets`
+  reads referenced `.glb` bytes and returns a parsed map keyed by normalized path. Scene
+  validation matches node entries by name first, index second, resolves full values over GLB
+  defaults, and reports payload, parameter, preset, node, and missing-asset issues without
+  executing generator code. `applyGeneratorPreset` merges valid preset entries over current
+  values while preserving unmentioned keys.
   (`plugin/src/core/generator.ts`, `generator-assets.ts`, `feature-generators.md`)
 - **Defaults.** Field defaults resolve through definition composition, then the instance.
   A field without a default is required. Omitted transforms are identity. (`plugin/src/core/`,

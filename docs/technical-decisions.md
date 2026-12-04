@@ -1049,8 +1049,9 @@ generative asset format. There is no `generators/` directory and no generator ed
 superseded.
 
 - The payload carries generator metadata (`javascript-esm` entry, ABI, three `0.180.0`
-  runtime, source/URL plus SHA-256, imports, licence, provenance), a parameter schema and
-  values, and a baked child subtree. One GLB may carry multiple generator nodes.
+  runtime, source/URL plus SHA-256, imports, licence, provenance), a parameter schema, values,
+  optional named presets, and a baked child subtree. One GLB may carry multiple generator
+  nodes.
 - A scene entity's `assetRef` points at the GLB. The scene stores `generators` keyed by
   `assetRef` field, with a node list of `{ node, name?, values }`. Values are the full
   resolved scalar map and override the payload defaults; the scene is authoritative.
@@ -1076,5 +1077,9 @@ superseded.
   through the shell New File dialog. The export has no `TENON_generator` extension.
 - Generator parameters follow the extension's scalar and colour schema; a seed is an ordinary
   integer parameter. Per-scene-instance generator overrides are not supported.
+- Parameter presets are optional partial value maps keyed by an enum value. Selecting a preset
+  key applies its valid values to the form, preserves parameters the preset does not mention,
+  and later individual edits stand. Reset restores the payload's baked `parameters.values`,
+  not the last preset.
 - Build and runtime baking remain outside the plugin. The build reads scene values and GLB
   payloads and bakes meshes; the runtime loads baked meshes and never runs generator source.

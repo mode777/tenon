@@ -676,6 +676,38 @@ export function validateGeneratorValues(
   return { values, issues }
 }
 
+/**
+ * Merge a named preset over the current values. Presets are partial maps: keys they do not
+ * mention keep their current value. Invalid preset entries are reported and skipped.
+ */
+export function applyGeneratorPreset(
+  payload: GeneratorPayload,
+  values: Record<string, GeneratorScalar>,
+  presetName: string,
+): GeneratorValueResult & { applied: boolean } {
+  const preset = payload.parameters.presets?.[presetName]
+  if (preset === undefined) return { values, issues: [], applied: false }
+  const byKey = new Map(payload.parameters.schema.map((descriptor) => [descriptor.key, descriptor]))
+  const issues: ValidationIssue[] = []
+  const next = { ...values }
+  for (const [key, value] of Object.entries(preset)) {
+    const descriptor = byKey.get(key)
+    if (!descriptor) {
+      issues.push(
+        issue('', 'generator-value', `Preset "${presetName}" has unknown parameter "${key}".`),
+      )
+      continue
+    }
+    const message = valueTypeIssue(value, key) ?? scalarIssue(value, descriptor)
+    if (message) {
+      issues.push(issue('', 'generator-value', `Preset "${presetName}": ${message}`))
+      continue
+    }
+    next[key] = value as GeneratorScalar
+  }
+  return { values: next, issues, applied: true }
+}
+
 export function sortedGeneratorImports(
   imports: Record<string, string> | undefined,
 ): Array<[string, string]> {

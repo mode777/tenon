@@ -168,8 +168,9 @@ A button inside a train can stay internal. The train promotes `buttonPressed`; t
 A `.glb` under `assets/` carrying `TENON_generator` is the generative asset format. There is
 no separate generator definition file and no generator editor (TD-34).
 
-- The GLB carries the generator descriptor, source or URL plus hash, parameter schema and
-  values, and a baked subtree. One GLB may carry several generator nodes.
+- The GLB carries the generator descriptor, source or URL plus hash, parameter schema,
+  values, optional named presets, and a baked subtree. One GLB may carry several generator
+  nodes.
 - A scene entity's `assetRef` points at the GLB. The scene stores `generators` keyed by
   `assetRef` field, with a node list of `{ node, name?, values }`. The scene values are
   authoritative full maps; the payload values are defaults.
@@ -177,6 +178,9 @@ no separate generator definition file and no generator editor (TD-34).
   sandboxed TENON host, replaces only the matching node's baked children, and keeps the baked
   fallback when a run fails. The GLB's `generator.imports` map is forwarded to the host, which
   loads the CDN modules; Tenon does not resolve them.
+- Presets are partial value maps keyed by an enum value. Selecting a preset key applies its
+  valid values and preserves parameters it does not mention; later individual edits stand.
+  Reset restores the payload's baked `parameters.values`, not the last preset.
 - Successful bakes are cached under disposable `.tenon/generators/`. The cache is read before
   the host, pruned per scene, gitignored, and safe to delete.
 - A node GLB can be exported as a normal non-parametric `assets/` GLB. The export has no

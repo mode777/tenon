@@ -66,6 +66,10 @@ export function sampleGeneratorPayload(): GeneratorPayload {
         tint: '#c8b89e',
         style: 'a',
       },
+      presets: {
+        a: { style: 'a', tint: '#c8b89e' },
+        b: { style: 'b', radius: 8, tint: '#112233' },
+      },
     },
     provenance: { title: 'Fixture generator' },
   }

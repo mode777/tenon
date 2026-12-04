@@ -82,12 +82,14 @@ Purpose: the Exo-facing registration, format frames, shell panels, and scene pan
   `plugin/src/project-editor/ProjectEditor.tsx`, `feature-generators.md`)
 - **Generator runtime.** The scene frame owns the host client, sessions, run queue, cache, and
   preview objects. A `Generators` toolbar drawer shows descriptor controls and status for the
-  selected entity. Auto-run and value changes read a content-addressed `.tenon` entry first;
-  on a miss they use the vendored host SDK and write the cache. The descriptor includes the
-  generator's CDN import map; the host resolves modules. The returned GLB is attached under
-  the matching generator node in the viewport. Cache failures degrade to host-only preview. A
-  ready node's Export GLB action passes the cached/host bytes to `requestNewFile`; the shell
-  owns the dialog and write.
+  selected entity. Selecting an enum value that matches a `parameters.presets` key applies the
+  preset's valid partial values and preserves unmentioned controls; reset clears the node
+  override and restores the baked payload values. Auto-run and value changes read a
+  content-addressed `.tenon` entry first; on a miss they use the vendored host SDK and write
+  the cache. The descriptor includes the generator's CDN import map; the host resolves
+  modules. The returned GLB is attached under the matching generator node in the viewport.
+  Cache failures degrade to host-only preview. A ready node's Export GLB action passes the
+  cached/host bytes to `requestNewFile`; the shell owns the dialog and write.
   (`plugin/src/scene/generator-runtime.ts`, `generator-cache.ts`,
   `plugin/src/scene/GeneratorDrawer.tsx`, `plugin/src/scene/SceneEditor.tsx`,
   `plugin/src/scene/Viewport.tsx`)

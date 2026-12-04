@@ -1,4 +1,8 @@
-import type { GeneratorParameterDescriptor, GeneratorScalar } from '../core/generator'
+import {
+  applyGeneratorPreset,
+  type GeneratorParameterDescriptor,
+  type GeneratorScalar,
+} from '../core/generator'
 import type { ResolvedGeneratorNode } from './generator-instances'
 import type { GeneratorRunStatus } from './generator-runtime'
 
@@ -11,6 +15,18 @@ function parameterValue(
   if (descriptor.type === 'boolean') return false
   if (descriptor.type === 'number' || descriptor.type === 'integer') return 0
   return ''
+}
+
+function valuesAfterChange(
+  instance: ResolvedGeneratorNode,
+  descriptor: GeneratorParameterDescriptor,
+  value: GeneratorScalar,
+): Record<string, GeneratorScalar> {
+  const next = { ...instance.values, [descriptor.key]: value }
+  if (Array.isArray(descriptor.enum) && typeof value === 'string') {
+    return applyGeneratorPreset(instance.node.payload, next, value).values
+  }
+  return next
 }
 
 function ParameterControl({
@@ -113,6 +129,7 @@ export interface GeneratorDrawerProps {
   selection: string | null
   statuses: Record<string, GeneratorRunStatus>
   onSetValues: (instance: ResolvedGeneratorNode, values: Record<string, GeneratorScalar>) => void
+  onResetValues: (instance: ResolvedGeneratorNode) => void
   onRetry: (key: string) => void
   onExport: (instance: ResolvedGeneratorNode) => void
   exportingKey?: string | null
@@ -124,6 +141,7 @@ export function GeneratorDrawer({
   selection,
   statuses,
   onSetValues,
+  onResetValues,
   onRetry,
   onExport,
   exportingKey,
@@ -207,7 +225,7 @@ export function GeneratorDrawer({
                     descriptor={descriptor}
                     value={instance.values[descriptor.key]}
                     onChange={(value) =>
-                      onSetValues(instance, { ...instance.values, [descriptor.key]: value })
+                      onSetValues(instance, valuesAfterChange(instance, descriptor, value))
                     }
                   />
                 ))}
@@ -220,6 +238,14 @@ export function GeneratorDrawer({
                   disabled={status?.state === 'running' || status?.state === 'queued'}
                 >
                   Re-bake
+                </button>
+                <button
+                  type="button"
+                  className="button tiny ghost"
+                  onClick={() => onResetValues(instance)}
+                  disabled={instance.entry === undefined}
+                >
+                  Reset
                 </button>
                 <button
                   type="button"

@@ -63,6 +63,14 @@ function errorMessage(error: unknown): string {
   return String(error)
 }
 
+function generatorEntryMatches(
+  entry: SceneGeneratorNode,
+  assetNode: ResolvedGeneratorNode['node'],
+): boolean {
+  if (assetNode.name && entry.name === assetNode.name) return true
+  return entry.node === assetNode.index
+}
+
 export function SceneEditor({
   client,
   initialDoc,
@@ -202,9 +210,7 @@ export function SceneEditor({
     if (!entity) return
     const existing = entity.generators?.[instance.field]
     const nodes: SceneGeneratorNode[] = existing?.nodes ? [...existing.nodes] : []
-    const index = nodes.findIndex((node) =>
-      instance.node.name ? node.name === instance.node.name : node.node === instance.node.index,
-    )
+    const index = nodes.findIndex((node) => generatorEntryMatches(node, instance.node))
     const entry: SceneGeneratorNode = {
       node: instance.node.index,
       ...(instance.node.name ? { name: instance.node.name } : {}),
@@ -216,6 +222,22 @@ export function SceneEditor({
       ...(entity.generators ?? {}),
       [instance.field]: { ...(existing ?? {}), nodes },
     }
+    commit(next)
+  }
+
+  const resetGeneratorValues = (instance: ResolvedGeneratorNode) => {
+    if (!canWrite) return
+    const next = cloneJson(docRef.current)
+    const entity = next.entities.find((item) => item.id === instance.entityId)
+    const existing = entity?.generators?.[instance.field]
+    if (!entity || !existing) return
+    const nodes = existing.nodes.filter((node) => !generatorEntryMatches(node, instance.node))
+    if (nodes.length === existing.nodes.length) return
+    const generators = { ...(entity.generators ?? {}) }
+    if (nodes.length > 0) generators[instance.field] = { ...existing, nodes }
+    else delete generators[instance.field]
+    if (Object.keys(generators).length > 0) entity.generators = generators
+    else delete entity.generators
     commit(next)
   }
 
@@ -693,6 +715,7 @@ export function SceneEditor({
             selection={selection}
             statuses={generatorRuntime.statuses}
             onSetValues={setGeneratorValues}
+            onResetValues={resetGeneratorValues}
             onRetry={generatorRuntime.retry}
             onExport={(instance) => void exportGenerator(instance)}
             exportingKey={exportingKey}

@@ -105,6 +105,29 @@ are later stages.
   Evidence: `plugin/src/scene/GeneratorDrawer.tsx`, `plugin/src/scene/SceneEditor.tsx`,
   `plugin/src/scene/GeneratorDrawer.test.tsx`, `plugin/src/scene/SceneEditor.test.tsx`.
 
+- `GEN-PARAMETER-PRESETS` — Presets apply validated partial values.
+  When an enum parameter changes to a value matching a key in `parameters.presets`, the
+  system shall apply that preset's valid values over the current value map, preserve
+  parameters the preset does not mention, and shall not reapply the preset after later
+  individual edits.
+  Why: presets are coupled colour sets, and stale explicit values otherwise override the
+  generator's own preset overlay.
+  Fit: selecting each preset key changes its declared controls; a later colour edit persists
+  while the other preset values stay.
+  Evidence: `plugin/src/core/generator.ts` (`applyGeneratorPreset`),
+  `plugin/src/scene/GeneratorDrawer.tsx`, `plugin/src/core/generator.test.ts`,
+  `plugin/src/scene/GeneratorDrawer.test.tsx`.
+
+- `GEN-PARAMETER-RESET` — Preset and manual edits can be reset.
+  The system shall offer a per-node reset that restores the baked `parameters.values` and
+  removes the node's scene override, rather than restoring the last applied preset.
+  Why: the payload values are the asset's reference state and must remain recoverable.
+  Fit: after applying a preset or editing a control, reset shows and saves the baked values
+  and the scene no longer contains that node override.
+  Evidence: `plugin/src/scene/GeneratorDrawer.tsx`,
+  `plugin/src/scene/SceneEditor.tsx` (`resetGeneratorValues`),
+  `plugin/src/scene/GeneratorDrawer.test.tsx`, `plugin/src/scene/SceneEditor.test.tsx`.
+
 - `GEN-HOST-AUTORUN` — Generator nodes run on scene open, cache first.
   When a scene opens and a generator node has no current preview, the system shall load a
   matching `.tenon` cache entry first and otherwise queue a host run without a consent prompt,
@@ -265,6 +288,7 @@ are later stages.
 - `vendor/tenon-sdk/`
 - `vendor/tenon-protocol/`
 - `changes/archive/20261204-0923-change-generator-imports.md`
+- `changes/archive/20261204-1155-bugfix-generator-parameter-presets.md`
 - `changes/archive/20261203-1641-change-generator-runtime/01-generator-glb-model.md`
 - `changes/archive/20261203-1641-change-generator-runtime/02-host-preview.md`
 - `changes/archive/20261203-1641-change-generator-runtime/03-tenon-cache.md`

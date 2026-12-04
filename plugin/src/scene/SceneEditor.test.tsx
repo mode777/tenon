@@ -400,6 +400,45 @@ describe('SceneEditor', () => {
     )
   })
 
+  it('resets generator values to the baked payload', async () => {
+    const user = userEvent.setup()
+    const doc = levelScene()
+    doc.entities.push({
+      id: 'ring',
+      type: 'basic3d:mesh',
+      parent: 'root',
+      props: { mesh: '/assets/ring.glb' },
+      generators: {
+        mesh: {
+          nodes: [
+            {
+              node: 0,
+              name: 'ring',
+              values: {
+                ...sampleGeneratorPayload().parameters.values,
+                radius: 8,
+                tint: '#112233',
+                style: 'b',
+              },
+            },
+          ],
+        },
+      },
+    })
+    const ws = workspace()
+    ws.assets = ['/assets/cube.glb', '/assets/ring.glb']
+    const { factory } = fakeGeneratorFactory()
+    const { saveHandlers } = renderEditor(doc, ws, true, GeneratorViewport, factory)
+    await user.click(screen.getByRole('button', { name: 'Select ring' }))
+    await user.click(screen.getByRole('button', { name: /Generators/ }))
+    await waitFor(() => expect(screen.getByText('ready')).toBeTruthy())
+    expect((screen.getByLabelText('Radius') as HTMLInputElement).value).toBe('8')
+    await user.click(screen.getByRole('button', { name: 'Reset' }))
+    expect((screen.getByLabelText('Radius') as HTMLInputElement).value).toBe('6')
+    expect((screen.getByLabelText('tint') as HTMLInputElement).value).toBe('#c8b89e')
+    expect(saveHandlers[0]?.().text).not.toContain('"generators"')
+  })
+
   it('reveals the hierarchy, inspector, and inspection panels', async () => {
     const user = userEvent.setup()
     const { requestPanel } = renderEditor()
